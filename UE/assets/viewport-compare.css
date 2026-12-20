@@ -1,0 +1,44 @@
+﻿.viewport-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.viewport-tools button {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.viewport-tools button[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--accent);
+}
+
+@media screen {
+  .focus-frame { position: relative; overflow: hidden; }
+  .focus-frame img { width: 100%; transform-origin: 0 0; }
+  .is-enlarged .focus-frame img {
+    transform: scale(var(--zoom)) translate(calc(-1 * var(--start-x)), calc(-1 * var(--start-y)));
+  }
+  .viewport-tools:has(button:is(:hover, :focus-visible)) + :not(.is-enlarged) .focus-frame::after {
+    content: "";
+    position: absolute;
+    left: var(--start-x);
+    top: var(--start-y);
+    width: calc(100% / var(--zoom));
+    height: calc(100% / var(--zoom));
+    box-sizing: border-box;
+    outline: 2px solid #111;
+    border: 2px dashed white;
+    pointer-events: none;
+  }
+}
+
+@media print {
+  .viewport-tools { display: none; }
+}

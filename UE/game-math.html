@@ -1,0 +1,632 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="언리얼 엔진의 유도 발사체로 배우는 게임플레이 수학. FVector, 거리 제곱, 내적, 정규화, TBN, Tick 이동과 경로 Overlap을 UE API와 연결해 공부합니다.">
+  <title>게임플레이 수학 · 벡터에서 Overlap까지 · UE 학습 노트</title>
+  <link rel="stylesheet" href="assets/study.css">
+  <script defer src="assets/study.js"></script>
+  <script defer src="assets/game-math.js"></script>
+  <style>
+    .article { word-break: keep-all; overflow-wrap: break-word; }
+    .article :is(code, a) { overflow-wrap: anywhere; }
+    .article pre code { overflow-wrap: normal; }
+    .article .table-wrap :is(th, td) { min-width: 0; white-space: normal; padding: 9px 12px; }
+    .math-demo { margin: 22px 0; max-width: 690px; padding: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+    .math-demo figcaption { margin-bottom: 12px; font-weight: 700; }
+    .math-example-figure { margin: 16px 0; }
+    .math-example-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+    .math-example-figure figcaption { margin-top: 6px; font-size: .9rem; }
+    .math-demo canvas { display: block; width: 100%; aspect-ratio: 15 / 7; height: auto; min-height: 180px; border: 1px solid var(--line); border-radius: 8px; }
+    .math-demo #sweep-plot { aspect-ratio: 5 / 2; }
+    .math-controls { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 10px 22px; margin: 14px 0 8px; }
+    .math-controls label { display: grid; gap: 5px; min-width: 0; }
+    .math-controls output { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .math-controls input { width: 100%; min-height: 28px; margin: 0; accent-color: var(--accent); }
+    .math-output { margin: 12px 0 0; min-height: 2.8em; font-variant-numeric: tabular-nums; }
+    .normal-demo canvas { aspect-ratio: 16 / 9; }
+    .normal-compare { display: block; width: 100%; max-width: 470px; margin: 14px auto; font-size: 17px; }
+    @media print { .math-demo { break-inside: avoid; } }
+    .normal-key { display: flex; flex-wrap: wrap; gap: 3px 16px; margin-top: 10px; font-size: .9rem; }
+    #normal-result { padding: 8px 12px; background: var(--soft); border-radius: 8px; font-variant-numeric: tabular-nums; }
+    #normal-result p { margin: 3px 0; }
+    .math-projection { max-width: 560px; }
+    .math-projection svg { display: block; width: 100%; height: auto; }
+    .math-projection svg text { fill: var(--text); font-size: 19px; }
+    .math-jump { max-width: 560px; }
+    .math-jump svg { display: block; width: 100%; height: auto; }
+    .math-jump svg text { fill: var(--text); font-size: 19px; }
+    .math-projection .projection-guide { stroke: var(--line); }
+    .math-projection .projection-sphere { fill: var(--soft); stroke: var(--muted); stroke-width: 1.5; }
+    .math-projection .projection-origin { fill: var(--text); stroke: var(--paper); stroke-width: 1.5; }
+    .math-projection .projection-vector { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .math-projection .projection-neutral-tip { fill: var(--muted); }
+    .math-projection .projection-move { stroke-width: 3; stroke-linecap: round; }
+    .math-projection .projection-toward { stroke: var(--observer); }
+    .math-projection .projection-away { stroke: var(--server); }
+    .math-projection .projection-up { stroke: var(--accent); }
+    .math-projection .projection-toward-tip { fill: var(--observer); }
+    .math-projection .projection-away-tip { fill: var(--server); }
+    .math-projection .projection-up-tip { fill: var(--accent); }
+    .math-exercises h3 { margin-top: 24px; }
+    .math-exercises details { margin: 10px 0; padding: 12px 16px; }
+    .math-heading-en { display: block; margin-top: .22em; color: var(--muted); font-size: .57em; font-weight: 600; letter-spacing: 0; }
+    .math-en { margin: 14px 0; padding: 8px 12px; border-inline-start: 3px solid var(--line); color: var(--muted); font-size: .96rem; }
+    .math-exercises .math-en { margin-bottom: 0; }
+    @media (max-width: 460px) {
+      .math-demo { padding: 10px; }
+      .article .table-wrap :is(th, td) { padding: 7px 8px; }
+    }
+  </style>
+  <noscript><style>.math-demo canvas, .math-controls { display: none; }</style></noscript>
+</head>
+<body data-page="game-math">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="index.html"><span>UE</span> STUDY NOTES</a>
+    <div class="search-wrap">
+      <label class="sr-only" for="article-search">게임플레이 수학 문서 검색</label>
+      <input id="article-search" type="search" placeholder="검색 · 내적, 외적, SizeSquared…" autocomplete="off" aria-controls="search-results" aria-expanded="false">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <div class="top-actions"><button type="button" data-theme-toggle aria-label="어두운 화면으로 전환">화면 테마</button><button type="button" id="print-button">인쇄</button></div>
+  </div></header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="문서 목차">
+      <div class="sidebar-label">GAMEPLAY MATH</div>
+      <nav aria-label="게임플레이 수학 목차">
+        <a href="#vectors">위치와 변위</a>
+        <a href="#distance">길이와 거리 제곱</a>
+        <a href="#dot-product">내적과 각도</a>
+        <a href="#normalize">단위 벡터와 정규화</a>
+        <a href="#gameplay-examples">게임 상황별 함수 예시</a>
+        <a href="#cross-product">외적과 법선</a>
+        <a href="#normal-space">법선 변환과 TBN</a>
+        <a href="#velocity-tick">속도와 Tick</a>
+        <a href="#swept-overlap">이동 경로의 Overlap</a>
+        <a href="#find-overlap-implementation">FindOverlap() 실행 흐름</a>
+        <a href="#sweep-interview">면접에서 설명할 때</a>
+        <a href="#practice">확인 문제</a>
+        <a href="#sources">참고 자료</a>
+      </nav>
+      <div class="side-note"><a href="index.html">← 전체 학습 문서</a></div>
+    </aside>
+
+    <main class="article" id="main">
+      <header class="hero">
+        <h1>게임플레이 수학 · 벡터에서 Overlap까지 <span class="math-heading-en" lang="en">Gameplay Math · From Vectors to Overlap</span></h1>
+        <p class="lead">몬스터를 따라가는 발사체를 매 Tick 갱신하려면 목표 방향, 이동 거리, 이동 중 겹침을 차례로 계산합니다. 언리얼 엔진의 <code>FVector</code> 연산을 작은 숫자로 따라 해 보세요.</p>
+        <p class="math-en" lang="en">Follow a homing projectile through one game tick. Work out which way it moves, how far it travels, and whether its path overlaps the target.</p>
+        <div class="meta"><span class="badge">UE · 유도 발사체</span><span>2026-12-16</span></div>
+      </header>
+
+      <section class="section" id="vectors" data-search data-title="위치와 변위 · 목표에서 현재 위치를 빼는 이유" data-keywords="벡터 FVector Vector 좌표 위치 position displacement 방향 direction 변위 스칼라 scalar">
+        <h2>위치와 변위 <span class="math-heading-en" lang="en">Position and Displacement</span></h2>
+        <p><code>FVector</code> 하나로 위치, 변위, 방향, 속도를 표현할 수 있습니다. <strong>위치</strong>(<span lang="en">position</span>)는 월드에서 어디인지, <strong>변위</strong>(<span lang="en">displacement</span>)는 한 위치에서 다른 위치까지 각 축으로 얼마나 이동해야 하는지 나타냅니다.</p>
+        <p>현재 위치가 <code>(1, 2, 0)</code>, 목표가 <code>(4, 6, 0)</code>이면 <code>목표 − 현재 = (3, 4, 0)</code>입니다. 현재 위치에 이 변위를 더하면 목표 위치가 됩니다. 뺄셈 순서를 뒤집으면 <code>(−3, −4, 0)</code>으로 반대 방향이 됩니다.</p>
+        <pre><code>FVector ToTarget = TargetPosition - Position;</code></pre>
+        <p>거리는 <code>5</code>처럼 숫자 하나로 표현하는 스칼라(<span lang="en">scalar</span>)입니다. <code>(3, 4, 0)</code>에는 방향과 크기가 함께 들어 있습니다. 이 변위는 <code>Z = 0</code>인 XY 평면에 놓입니다. 각도 조절, 경사면, Overlap 실습 그림은 <code>Y = 0</code>인 XZ 단면에서 살펴봅니다.</p>
+        <p class="math-en" lang="en">A position tells you where something is. Subtract the current position from the target position to get the displacement <code>(3, 4, 0)</code>. Its magnitude is the distance between those positions.</p>
+      </section>
+
+      <section class="section" id="distance" data-search data-title="SizeSquared와 Size · 거리 제곱과 제곱근" data-keywords="Distance DistSquared SizeSquared Size Sqrt std::sqrt 제곱근 피타고라스 길이 크기 범위 충돌 반경 성능">
+        <h2>길이와 거리 제곱 <span class="math-heading-en" lang="en">Length and Squared Distance</span></h2>
+        <p><code>(3, 4, 0)</code>의 길이 제곱은 <code>3² + 4² + 0² = 25</code>입니다. 제곱근을 구하면 길이 <code>√25 = 5</code>가 됩니다. 벡터의 길이는 영어로 <span lang="en">vector length</span> 또는 <span lang="en">magnitude</span>라고 합니다. <code>Size()</code>는 이 길이를 반환하고, <code>SizeSquared()</code>는 제곱근을 구하기 전 값인 <code>25</code>를 반환합니다.</p>
+        <pre><code>FVector ToTarget(3.0, 4.0, 0.0);
+double DistanceSquared = ToTarget.SizeSquared();
+double Distance = ToTarget.Size();</code></pre>
+        <p>반경 <code>6</code> 안인지 확인할 때 거리는 <code>5 ≤ 6</code>, 제곱값은 <code>25 ≤ 36</code>입니다. 거리가 모두 0 이상이면 제곱해도 순서가 유지됩니다. 따라서 <strong>포함 여부나 가까운 순서만 비교할 때는 양쪽을 제곱한 값으로 비교</strong>하면 제곱근 한 번을 생략할 수 있습니다.</p>
+        <pre><code>FVector Delta = TargetPosition - Position;
+bool bWithinRadius = Delta.SizeSquared() &lt;= Radius * Radius;</code></pre>
+        <p>예를 들어 이번 Tick에 발사체가 최대 <code>6 cm</code>를 이동할 수 있고 목표까지 거리가 <code>5 cm</code>라면, <code>25 ≤ 36</code>이므로 목표까지 도달할 수 있습니다. 목표를 지나치지 않게 이동량을 제한할 때도 이 비교를 쓸 수 있어요. 실제 거리를 화면에 표시할 때는 <code>Size()</code>로 길이를 구합니다.</p>
+        <p class="math-en" lang="en"><code>SizeSquared()</code> gives the squared length of a vector. Applying it to the difference between two positions gives their squared distance. To check whether a point is within a radius, compare the squared distance with the squared radius and skip the square root.</p>
+      </section>
+
+      <section class="section" id="dot-product" data-search data-title="Dot · 내적, 방향 비교와 각도" data-keywords="dot product 내적 코사인 cosine cos acos 둔각 예각 직각 정면 후면 시야 투영 projection 단위 벡터">
+        <h2>내적과 각도 <span class="math-heading-en" lang="en">Dot Product and Angle</span></h2>
+        <p><code>FVector::DotProduct(A, B)</code>는 같은 축끼리 곱해 더한 숫자입니다. 예를 들어 <code>(2, 1, 0) · (3, 4, 0) = 2×3 + 1×4 + 0×0 = 10</code>입니다. 내적을 자기 자신에게 적용하면 각 성분의 제곱합이 되어 <code>SizeSquared()</code>를 구할 수 있습니다.</p>
+        <p>0이 아닌 두 벡터의 내적은 <code>|A| × |B| × cos(θ)</code>입니다. 방향이 같더라도 길이가 각각 2와 3이면 내적은 6입니다. <strong>길이를 둘 다 1로 맞추면 내적이 각도의 코사인</strong>이 되어 방향 비교에 바로 쓸 수 있습니다.</p>
+        <div class="table-wrap"><table>
+          <caption class="sr-only">단위 벡터의 내적과 각도</caption>
+          <thead><tr><th scope="col">각도</th><th scope="col">단위 벡터의 내적</th><th scope="col">방향 관계</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0°</th><td>1</td><td>같은 방향</td></tr>
+            <tr><th scope="row">60°</th><td>0.5</td><td>A 방향 성분이 B 길이의 절반</td></tr>
+            <tr><th scope="row">90°</th><td>0</td><td>직각</td></tr>
+            <tr><th scope="row">180°</th><td>−1</td><td>정반대 방향</td></tr>
+          </tbody>
+        </table></div>
+        <figure class="math-demo">
+          <figcaption>각도를 60°로 두고 B의 길이를 2로 바꿔 보세요</figcaption>
+          <p>기준 벡터 <code>A = (1, 0, 0)</code>는 길이가 1입니다. B의 끝에서 X축으로 내린 점선이 만나는 X 좌표가 내적입니다. 90°를 넘기면 이 점은 어디로 갈까요?</p>
+          <canvas id="dot-plot" width="600" height="280" role="img" aria-label="XZ 평면에서 전방 단위 벡터 A, 각도와 길이를 조절할 수 있는 B, 두 벡터의 내적을 나타내는 X축 위 점">벡터 A와 B 사이의 각도입니다. 아래 결과에서 내적 값을 읽을 수 있습니다.</canvas>
+          <div class="math-controls">
+            <label for="dot-angle"><span>B의 각도 <output id="dot-angle-value" for="dot-angle">60°</output></span><input type="range" id="dot-angle" min="0" max="180" step="1" value="60"></label>
+            <label for="dot-length"><span>B의 길이 <output id="dot-length-value" for="dot-length">1.0</output></span><input type="range" id="dot-length" min="0.5" max="3" step="0.1" value="1"></label>
+          </div>
+          <p id="dot-output" class="math-output" aria-live="polite">A의 길이 1, B의 길이 1, 각도 60°에서 내적은 0.5입니다.</p>
+        </figure>
+        <p>발사체가 목표를 향하는지 확인하려면 목표까지의 변위와 현재 속도가 모두 영벡터가 아닌지 먼저 확인합니다. 두 벡터를 정규화한 뒤 내적이 <code>1</code>에 가까울수록 발사체가 목표를 똑바로 향합니다. 각도 자체가 필요하면 두 단위 벡터의 내적을 <code>[−1, 1]</code>로 제한(<span lang="en">clamp</span>)한 뒤 <code>acos</code>를 적용합니다. <code>acos</code>의 결과는 라디안이고, 각도(°)로 표시할 때는 <code>180 / π</code>를 곱합니다.</p>
+        <p class="math-en" lang="en">The dot product produces a single number. For two unit vectors, it equals the cosine of the angle between them. A positive value means the angle is less than 90°, zero means the directions are perpendicular, and a negative value means the angle is greater than 90°.</p>
+        <h3 id="retarget-dot-example">몬스터가 순간이동한 Tick의 내적</h3>
+        <p>수 Tick이 지나 미사일이 <code>(4, 3)</code>에 있을 때, 몬스터가 <code>(8, 6)</code>에서 <code>(−2, 11)</code>로 순간이동했다고 가정합니다. 이 예시는 <code>Z = 0</code>인 XY 평면에서 봅니다.</p>
+        <figure class="math-example-figure">
+          <img src="assets/game-math/missile-target-teleport-dot.png" width="1280" height="515" decoding="async" alt="몬스터가 (8, 6)에서 (−2, 11)로 순간이동한 뒤 미사일이 (4, 3)에서 (3.4, 3.8)로 이동합니다. 이전 목표와 새 목표 방향은 직각이라 내적이 0이고, 새 목표 방향과 실제 이동 방향은 겹쳐 내적이 1입니다.">
+          <figcaption><a href="assets/game-math/missile-target-teleport-dot.png">그림 크게 보기</a></figcaption>
+        </figure>
+        <p>몬스터가 이동한 뒤 미사일은 새 위치를 향해 방향을 바로 바꿉니다. 새 목표까지의 차이 <code>(−6, 8)</code>와 실제 이동량 <code>(−0.6, 0.8)</code>을 각각 길이 1로 맞추면 둘 다 <code>(−0.6, 0.8)</code>입니다.</p>
+        <p>순간이동 전후의 목표 방향은 서로 직각이라 내적이 <code>0</code>입니다. 테스트에서 비교하는 이번 Tick의 예상 방향과 실제 이동 방향은 같아서 내적이 <code>(−0.6)² + 0.8² = 1</code>입니다.</p>
+      </section>
+
+      <section class="section" id="normalize" data-search data-title="GetSafeNormal · 단위 벡터와 정규화" data-keywords="GetSafeNormal normalize normalization unit vector Tolerance 허용 오차 정규화 영벡터 0으로 나누기 InvSqrt ResultIfZero">
+        <h2>단위 벡터와 정규화 <span class="math-heading-en" lang="en">Unit Vectors and Normalization</span></h2>
+        <p>정규화는 방향을 유지하면서 길이를 1로 만드는 연산입니다. <code>(3, 4, 0)</code>을 길이 5로 나누면 <code>(0.6, 0.8, 0)</code>이 됩니다. 같은 방향으로 초당 10만큼 이동하려면 이 단위 벡터에 <code>10</code>을 곱해 속도 벡터 <code>(6, 8, 0)</code>을 만듭니다.</p>
+        <pre><code>FVector ToTarget = TargetPosition - Position;
+FVector Direction = ToTarget.GetSafeNormal(1.e-8, FVector::ZeroVector);</code></pre>
+        <p>UE의 <code>GetSafeNormal()</code>에는 작은 벡터를 걸러내는 <strong>길이 제곱 기준</strong>(<span lang="en">squared-length threshold</span>)인 <code>Tolerance</code>가 있습니다. 그보다 작을 때는 지정한 <code>ResultIfZero</code>를 반환하며 기본값은 영벡터입니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Core/TVector/GetSafeNormal">Epic · TVector::GetSafeNormal</a></p>
+        <p>예를 들어 <code>(0.00001, 0, 0)</code>의 길이 제곱은 <code>10⁻¹⁰</code>입니다. 길이로 직접 나누면 <code>(1, 0, 0)</code>에 가까운 방향 벡터가 나오고, UE에 제곱 기준 <code>10⁻⁸</code>을 지정하면 대체값이 나옵니다. <code>10⁻⁸</code>은 이 예제에 넣은 기준값이며 길이로 환산하면 <code>10⁻⁴</code>입니다.</p>
+        <p class="math-en" lang="en">Normalize a nonzero vector by dividing it by its length to get a unit vector pointing in the same direction. A zero vector has no direction. Unreal’s <code>GetSafeNormal()</code> uses a squared-length tolerance and returns a fallback when the vector is too small.</p>
+      </section>
+
+      <section class="section" id="gameplay-examples" data-search data-title="게임 상황별 함수 예시" data-keywords="실사용 게임 예시 SSMCore Math.h Sqrt 충돌 이펙트 Dot NPC 시야각 SizeSquared 아이템 줍기 Size 돌진 시간 GetSafeNormal 유도 속력">
+        <h2>게임 상황별 함수 예시</h2>
+        <p><code>SSMCore</code>의 <code>Math.h</code>에서 같은 계산을 게임 상황에 적용해 봅니다. 비용은 이 구현의 연산을 기준으로 비교하며, 실제 속도는 CPU와 컴파일러에 따라 달라질 수 있습니다.</p>
+        <div class="table-wrap"><table>
+          <caption class="sr-only">게임 상황에 따라 사용하는 수학 함수, 계산 결과와 연산 비용</caption>
+          <thead><tr><th scope="col">게임 상황과 함수</th><th scope="col">계산과 결과</th><th scope="col">연산 비용과 사용 팁</th></tr></thead>
+          <tbody>
+            <tr>
+              <th scope="row">명중 이펙트 위치<br><code>Math::Sqrt()</code></th>
+              <td>몬스터의 충돌 반경이 <code>5</code>이고 미사일 경로가 중심에서 가장 가까울 때의 거리가 <code>3</code>이라면, <code>Math::Sqrt(25.f - 9.f) = 4</code>가 가장 가까운 지점에서 첫 접점까지의 거리입니다. 출발점에서 가장 가까운 곳까지 <code>10</code>이라면 <strong><code>10 − 4 = 6</code>만큼 이동한 위치</strong>에 명중 이펙트를 표시합니다.</td>
+              <td><strong>제곱근 1회.</strong> 단순 곱셈이나 덧셈보다 비용이 큰 편입니다. 판별식이 0 이상일 때 접점까지의 실제 거리를 구하는 데 씁니다.</td>
+            </tr>
+            <tr>
+              <td colspan="3">
+                <figure class="math-example-figure" id="impact-distance-example">
+                  <img src="assets/game-math/missile-impact-distance.png" width="1160" height="558" decoding="async" alt="구 중심 (0, 0)에서 수평 이동선 위의 점 (0, 3)까지 수직 거리가 3이고, 미사일 출발점 (−10, 3)에서 첫 접점 (−4, 3)까지 수평 거리가 6인 그림.">
+                  <figcaption>구 중심에서 이동선까지 수직으로 재면 <strong>3</strong>입니다. 미사일은 출발점 <code>(−10, 3)</code>에서 이동선을 따라 <strong>6</strong>만큼 가면 첫 접점 <code>(−4, 3)</code>에 닿습니다. <a href="assets/game-math/missile-impact-distance.png">그림 크게 보기</a></figcaption>
+                </figure>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">NPC의 전방 시야 각도<br><code>Dot()</code></th>
+              <td>NPC의 정면 방향이 <code>(1, 0, 0)</code>이고 적을 향한 방향이 <code>(0.6, 0.8, 0)</code>이면, 길이 1인 두 방향의 내적은 <code>0.6</code>입니다. 정면에서 <code>60°</code>까지 허용한다면 기준은 <code>cos(60°) = 0.5</code>입니다. <code>0.6 ≥ 0.5</code>이므로 <strong>시야 각도 조건을 통과</strong>합니다.</td>
+              <td><strong>가벼움.</strong> 코드상 곱셈 3개와 덧셈 2개입니다. 길이 1인 방향끼리 내적하고, 시야는 미리 구한 코사인 기준값과 바로 비교합니다.</td>
+            </tr>
+            <tr>
+              <th scope="row">아이템 줍기 범위<br><code>SizeSquared()</code></th>
+              <td>플레이어에서 아이템까지의 위치 차이가 <code>(3, 4, 0)</code>이면 거리의 제곱은 <code>25</code>입니다. 줍기 반경이 <code>6</code>일 때 <code>25 ≤ 6²</code>이므로 <strong>줍기 범위 안</strong>입니다. 두 제곱값만 비교하면 됩니다.</td>
+              <td><strong>가벼움.</strong> 자기 자신과 내적하므로 <code>Dot()</code>과 같은 계산입니다. 범위 안인지 또는 어느 쪽이 더 가까운지 비교할 때 씁니다. 반경도 제곱해 비교합니다.</td>
+            </tr>
+            <tr>
+              <th scope="row">돌진 도착 시간<br><code>Size()</code></th>
+              <td>목표까지의 위치 차이가 <code>(6, 8, 0)</code>이면 <code>Size()</code>로 실제 거리 <code>10</code>을 구합니다. 초당 <code>5</code>의 일정한 속력으로 직진한다면 <strong><code>10 ÷ 5 = 2</code>초</strong>가 걸립니다.</td>
+              <td><strong>거리 제곱 + 제곱근.</strong> <code>SizeSquared()</code>에 제곱근 계산이 추가됩니다. 도착 시간이나 화면에 표시할 거리처럼 실제 길이가 필요할 때 씁니다.</td>
+            </tr>
+            <tr>
+              <th scope="row">유도미사일 방향과 속력<br><code>GetSafeNormal()</code></th>
+              <td>목표까지의 위치 차이가 <code>(3, 4, 0)</code>이면 길이를 1로 맞춰 방향 <code>(0.6, 0.8, 0)</code>을 구합니다 (벡터 정규화). 발사 속력 <code>10</code>을 곱하면 속도는 <code>(6, 8, 0)</code>입니다. 목표가 멀어져도 같은 방식으로 <strong>발사 속력 10</strong>을 유지합니다.</td>
+              <td><strong>연산이 가장 많음.</strong> 길이를 구하고, 길이가 0보다 크면 그 역수를 각 성분에 곱합니다. 단위 방향이 필요할 때 구하고, 같은 방향을 여러 계산에 쓰면 한 번 구한 값을 재사용합니다.</td>
+            </tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section class="section" id="cross-product" data-search data-title="CrossProduct · 외적과 법선" data-keywords="cross product vector product 외적 벡터곱 법선 normal surface normal 직교 perpendicular 사인 sine sin 평행 parallel 삼각형 triangle 넓이 area">
+        <h2>외적과 법선 <span class="math-heading-en" lang="en">Cross Product and Surface Normals</span></h2>
+        <p><strong>내적</strong>(<span lang="en">dot product</span>)의 결과는 숫자 하나이고, <strong>외적</strong>(<span lang="en">cross product</span>)의 결과는 두 벡터에 모두 수직인 벡터입니다. 두 벡터가 평행하거나 그중 하나가 영벡터이면 외적은 영벡터가 됩니다.</p>
+        <p>X축 방향 <code>A = (1, 0, 0)</code>과 Y축 방향 <code>B = (0, 1, 0)</code>의 외적 <code>A × B</code>는 <code>(0, 0, 1)</code>입니다. 순서를 바꾼 <code>B × A</code>는 <code>(0, 0, −1)</code>로 반대 방향입니다.</p>
+        <p>외적의 길이 <code>|A × B| = |A| × |B| × sin(θ)</code>는 두 벡터가 만드는 평행사변형의 넓이입니다. 두 벡터를 같은 꼭짓점에서 뻗는 삼각형의 두 변으로 쓰면 삼각형 넓이는 이 값의 절반입니다.</p>
+        <details>
+          <summary>외적의 X, Y, Z 성분은 어떻게 계산할까?</summary>
+          <pre><code>X = A.Y × B.Z − A.Z × B.Y
+Y = A.Z × B.X − A.X × B.Z
+Z = A.X × B.Y − A.Y × B.X</code></pre>
+          <p>A가 X축, B가 Y축 방향이면 앞의 두 성분은 0이고, Z 성분은 <code>1 × 1 − 0 × 0 = 1</code>입니다.</p>
+          <p class="math-en" lang="en">For a unit vector along X crossed with a unit vector along Y, the first two components are zero and the Z component is 1.</p>
+        </details>
+        <h3>UE에서 삼각형의 법선 구하기</h3>
+        <p>꼭짓점 <code>P0</code>에서 출발하는 두 변을 외적한 뒤, 정규화하면 표면에 수직인 단위 법선(<span lang="en">unit normal</span>)을 구할 수 있습니다. 세 점이 한 직선 위에 있으면 외적이 영벡터이므로 법선 방향을 구할 수 없습니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/BlueprintAPI/Math/Vector/CrossProduct">Epic · Cross Product</a></p>
+        <pre><code>FVector EdgeA = P1 - P0;
+FVector EdgeB = P2 - P0;
+
+FVector Normal = FVector::CrossProduct(EdgeA, EdgeB).GetSafeNormal();</code></pre>
+        <p class="math-en" lang="en">For two nonparallel vectors, their cross product is perpendicular to both. Swapping the inputs reverses its direction. Its magnitude is the area of the parallelogram formed by the two vectors. For a triangle, take the cross product of two edges that start at the same vertex, then normalize the result to get a unit surface normal if its length is large enough.</p>
+      </section>
+
+      <section class="section" id="normal-space" data-search data-title="표면에 수직인 법선 만들기 · 비균일 스케일과 TBN" data-keywords="노멀맵 normal map 탄젠트 공간 tangent bitangent normal TBN 월드 공간 world space 비균일 스케일 inverse transpose 역전치 행렬 법선">
+        <h2>경사면을 늘리면 법선은 어디를 향할까? <span class="math-heading-en" lang="en">Normals under Non-uniform Scaling</span></h2>
+        <p>오르막길을 X 방향으로 두 배 늘리고 높이는 그대로 두면 경사가 완만해집니다. 길에 수직으로 꽂은 막대는 더 똑바로 서야겠죠. 막대의 방향을 <strong>법선(Normal)</strong>, 오르막을 따라가는 방향을 <strong>접선(Tangent)</strong>으로 생각해 보세요.</p>
+        <p>처음에는 <code>T = (1, 0, 1)</code>, <code>N = (−1, 0, 1)</code>입니다. <code>T · N = −1 + 1 = 0</code>이므로 서로 수직입니다. X를 두 배 늘리면 새 접선은 <code>(2, 0, 1)</code>입니다. 법선의 X도 두 배로 만들면 내적이 여전히 0일까요?</p>
+        <figure class="math-demo normal-demo">
+          <figcaption>직각 표시를 기준으로 두 법선을 비교하세요</figcaption>
+          <canvas id="normal-plot" role="img" aria-label="XZ 단면에서 늘린 경사면과 올바른 법선, 접선처럼 늘린 법선의 비교" aria-describedby="normal-result" width="600" height="338"></canvas>
+          <div class="normal-key"><b class="owner">━ T 접선</b><b class="observer">━ N 수직인 법선</b><b class="server">┄ X도 늘린 법선</b></div>
+          <div class="math-controls">
+            <label for="normal-scale"><span>X 배율 <output id="scale-value" for="normal-scale">2.0배</output></span><input type="range" id="normal-scale" min="1" max="3" step="0.5" value="2"></label>
+          </div>
+          <div id="normal-result" aria-live="polite">
+            <p id="normal-tangent">접선 T = (2, 0, 1)</p>
+            <p class="server" id="normal-wrong">X를 2배로 늘리면 (−2, 0, 1) · T = −3</p>
+            <p class="observer" id="normal-right">X를 2로 나누면 (−1/2, 0, 1) · T = 0</p>
+          </div>
+          <p class="diagram-note">그림은 방향 비교를 위해 화살표 길이를 통일했습니다. 식은 정규화 전의 값입니다. 1배에서 두 법선은 겹칩니다.</p>
+        </figure>
+        <p>2배일 때 법선의 X를 <strong>2로 나누면</strong> <code>2 × (−1/2) + 1 × 1 = 0</code>이 됩니다. 잘못된 방향을 정규화해도 길이만 바뀌어 기울기는 그대로입니다.</p>
+        <details>
+          <summary>왜 이 계산을 역전치(Inverse Transpose)라고 부르나요?</summary>
+          <p>열벡터 표기에서 접선에 가역인 선형 변환 <code>M</code>을 곱하면 법선에는 <code>(M⁻¹)ᵀ</code>를 곱합니다. 변환한 두 벡터의 내적을 풀어 쓰면 <code>M</code>과 <code>M⁻¹</code>이 서로 취소됩니다.</p>
+          <pre><code>T′ = M T
+N′ = (M⁻¹)ᵀ N
+N′ · T′ = Nᵀ M⁻¹ M T = Nᵀ T = 0</code></pre>
+          <p>이 예제의 <code>M</code>은 대각선에 <code>(2, 1, 1)</code>만 있는 배율 행렬입니다. 역행렬은 대각선이 <code>(1/2, 1, 1)</code>이고 전치해도 같습니다. 배율이 0인 축이 있으면 역행렬을 구할 수 없어 이 식을 그대로 쓸 수 없습니다. <a href="https://pbr-book.org/4ed/Geometry_and_Transformations/Applying_Transformations">PBRT 4판 · 3.10.3 법선 변환</a></p>
+        </details>
+        <h3>노멀 맵의 방향을 월드로 옮기기 <span class="math-heading-en" lang="en">Tangent Space to World Space</span></h3>
+        <p>탄젠트 공간 노멀 맵을 디코딩한 값 <code>(x, y, z)</code>는 표면에 붙은 세 축을 따라 얼마씩 기울었는지 나타냅니다. 여기서는 배율 2를 사용합니다. 오르막 접선 <code>T</code>, 길을 가로지르는 두 번째 접선 <code>B</code>(Bitangent), 면의 법선 <code>N</code>을 각각 단위 벡터로 준비합니다. 이 세 축을 합쳐 <strong>TBN</strong>이라고 부릅니다.</p>
+        <pre><code>T = ( 2, 0, 1) / √5
+B = ( 0, 1, 0)
+N = (−1, 0, 2) / √5
+
+월드 법선 = normalize(xT + yB + zN)</code></pre>
+        <p>여기서는 UV의 U가 오르막 쪽이고 V가 월드 +Y 쪽입니다. UV를 거울처럼 뒤집은 면에서는 B의 부호도 확인해야 합니다.</p>
+        <details>
+          <summary>위쪽에 빛이 있다면 (0, 0, 1)과 (0.6, 0, 0.8) 중 어느 쪽이 빛을 더 정면으로 받을까요?</summary>
+          <svg class="normal-compare" viewBox="0 0 360 224" role="img" aria-labelledby="tbn-title tbn-desc">
+            <title id="tbn-title">경사면의 법선과 노멀 맵 적용 후 방향 비교</title>
+            <desc id="tbn-desc">경사면에 수직인 원래 법선은 +Z에서 왼쪽으로 26.6도 기울어 있습니다. 노멀 맵으로 바뀐 방향은 +Z에서 오른쪽으로 10.3도 기울어 빛에 더 가깝습니다.</desc>
+            <g fill="none" stroke-width="2" stroke="var(--muted)">
+              <path d="M62 216 L302 96"/>
+              <path d="M140 177 V32 M134 39 L140 32 L146 39" stroke-dasharray="5 3"/>
+            </g>
+            <g stroke-width="3" fill="none" stroke-linecap="round">
+              <path d="M140 177 L81.86 60.72 M81 70 L81.86 60.72 L89 66" stroke="var(--observer)"/>
+              <path d="M140 177 L163.26 49.10 M157 56 L163.26 49.10 L166 58" stroke="var(--server)"/>
+              <path d="M140 177 L256.28 118.86 M247 118 L256.28 118.86 L251 126" stroke="var(--accent)"/>
+            </g>
+            <circle cx="140" cy="177" r="4" fill="var(--text)"/>
+            <text x="140" y="21" fill="var(--muted)" text-anchor="middle">빛 (+Z)</text>
+            <text x="75" y="55" fill="var(--observer)" text-anchor="end">원래 N</text>
+            <text x="173" y="49" fill="var(--server)">노멀 맵 적용</text>
+            <text x="260" y="143" fill="var(--accent)">접선 T</text>
+            <text x="351" y="211" text-anchor="end" fill="var(--muted)">+X →</text>
+          </svg>
+          <p>표면에서 빛을 향하는 단위 방향이 월드 <code>+Z</code>이면 내적은 월드 법선의 Z 성분과 같습니다. <code>(0, 0, 1)</code>은 N 그대로여서 <code>2 / √5 ≈ 0.894</code>입니다.</p>
+          <p>두 번째 값은 <code>0.6T + 0.8N = (0.4, 0, 2.2) / √5</code>입니다. Z 성분이 <strong>약 0.984</strong>이므로 두 번째가 빛을 더 정면으로 받습니다. 노멀 맵의 세 번째 성분 0.8만 보면 반대로 짐작할 수 있습니다.</p>
+        </details>
+        <p class="math-en" lang="en">The inverse transpose preserves perpendicularity. A tangent-space normal uses the surface’s local axes. Put the normal and light direction in the same space before taking their dot product.</p>
+        <p><a href="rendering-programmer.html#normal-lab">렌더링 실습 · N과 L의 내적</a> · <a href="https://learnopengl.com/Advanced-Lighting/Normal-Mapping">LearnOpenGL · TBN과 노멀 매핑</a></p>
+      </section>
+
+      <section class="section" id="velocity-tick" data-search data-title="Velocity와 DeltaTime · Tick에서 위치 갱신" data-keywords="speed velocity 속력 속도 tick delta time deltaTime StepTime 이동 적분 유도 homing acceleration 가속도 UProjectileMovementComponent">
+        <h2>속도와 Tick <span class="math-heading-en" lang="en">Velocity and Delta Time</span></h2>
+        <p><strong>속력</strong>(<span lang="en">speed</span>)은 초당 얼마나 이동하는지 나타내고, <strong>속도 벡터</strong>(<span lang="en">velocity</span>)는 각 축으로 초당 얼마나 이동하는지 나타냅니다. 속도에 이번 Tick의 시간(초)을 곱하면 이번 Tick의 변위가 됩니다.</p>
+        <pre><code>FVector Direction = (TargetPosition - Position).GetSafeNormal();
+FVector Velocity = Direction * Speed;
+FVector MoveDelta = Velocity * DeltaTime;
+FVector NewPosition = Position + MoveDelta;</code></pre>
+        <p>속도가 <code>(6, 8, 0) cm/s</code>이고 <code>DeltaTime = 0.1초</code>면 변위는 <code>(0.6, 0.8, 0) cm</code>, 이동 거리는 <code>1 cm</code>입니다. 발사체의 남은 수명이 0.03초라면, 시간 간격을 <code>FMath::Min(DeltaTime, RemainingLifetime)</code>으로 제한해 0.3 cm만 이동하도록 만들 수 있습니다.</p>
+        <p>위 예제는 매 Tick 목표를 향해 속도 벡터를 즉시 돌리고 속력은 유지합니다. UE의 <code>UProjectileMovementComponent</code>에서 유도 기능을 켜고 목표 컴포넌트를 지정하면 <code>HomingAccelerationMagnitude</code>로 목표 쪽 가속도의 크기를 설정할 수 있습니다. 이 경우 발사체의 진행 방향은 여러 Tick에 걸쳐 변할 수 있습니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/UProjectileMovementComponent">Epic · UProjectileMovementComponent</a></p>
+        <p class="math-en" lang="en">Speed tells you how fast something moves. Velocity includes both speed and direction. Multiply velocity by the time elapsed during the tick, in seconds, to get the displacement for that tick.</p>
+      </section>
+
+      <section class="section" id="swept-overlap" data-search data-title="Sweep과 Overlap · 구와 이동 선분의 첫 접점" data-keywords="충돌 Sphere 구 원 반경 Radius Sweep Swept tunneling 터널링 보간 Lerp OnComponentBeginOverlap FindOverlap Chaos RaySphere EntryDistance 진입 거리 entry distance EntryFraction 진입 비율 entry fraction HalfB 근의 공식 이차방정식 quadratic formula 판별식 discriminant 유리화 rationalization 점프 jump height 포물선 중력 gravity 상승 하강 발사체 projectile 선분 Segment 첫 접점 진입점 충돌 지점 OverlapPoint OutOverlapPoint OverlapFraction first contact entry point Projection XZ Z Up X Forward 전방 위쪽">
+        <h2>이동 경로의 Overlap <span class="math-heading-en" lang="en">Sweep and Overlap</span></h2>
+        <p>Overlap 그림은 UE 좌표계에서 <strong>+X가 전방, +Z가 위쪽</strong>인 XZ 단면입니다. 좌표는 <code>(X, Y, Z)</code> 순서이고, 이 단면에서는 <code>Y = 0</code>입니다.</p>
+        <p>발사체가 <code>(0, 0, 0)</code>에서 <code>(10, 0, 0)</code>으로 한 Tick에 움직인다고 가정합니다. 반경 1인 구의 중심이 <code>(5, 0, 0)</code>이면 양 끝점에서 구의 중심까지의 거리는 각각 5입니다. <strong>끝점은 구 밖이지만 중간 경로는 구를 통과</strong>합니다. 이동 선분 전체를 검사하면 이 겹침을 잡을 수 있습니다.</p>
+        <h3>같은 첫 접점, 두 가지 표현 <span class="math-heading-en" lang="en">Entry Fraction and Entry Distance</span></h3>
+        <p>이 경로는 구 표면과 <code>X = 5 − 1 = 4</code>, <code>X = 5 + 1 = 6</code>에서 만납니다. +X 방향으로 이동하므로 <code>X = 4</code>가 첫 접점입니다. 이때 <code>MoveDelta = (10, 0, 0)</code>, <code>MoveDistance = 10</code>, <code>MoveDirection = (1, 0, 0)</code>입니다.</p>
+        <ol>
+          <li><strong>진입 비율</strong> <code>EntryFraction = 0.4</code>는 이번 이동의 <strong>40%</strong>를 뜻합니다. 전체 변위에 이 비율을 곱합니다. <code>Start + MoveDelta × 0.4 = (0, 0, 0) + (10, 0, 0) × 0.4 = (4, 0, 0)</code>.</li>
+          <li><strong>진입 거리</strong> <code>EntryDistance = 4</code>는 시작점에서 <strong>4만큼 이동</strong>한다는 뜻입니다. 길이가 1인 방향에 이 거리를 곱합니다. <code>Start + MoveDirection × 4 = (0, 0, 0) + (1, 0, 0) × 4 = (4, 0, 0)</code>.</li>
+        </ol>
+        <p>둘을 연결하는 식은 <code>EntryDistance = MoveDistance × EntryFraction</code>입니다. 여기서는 <code>10 × 0.4 = 4</code>입니다. 시작점에 더하는 변위가 두 식에서 모두 <code>(4, 0, 0)</code>이므로 같은 좌표가 나옵니다.</p>
+        <p>이 페이지에서는 첫 접점을 계산하는 <strong>학습용 함수</strong>를 <code>FindOverlap()</code>이라고 부릅니다. 구 밖에서 출발한 발사체가 표면까지 이동한 거리를 알면 아래 식으로 첫 접점을 구할 수 있습니다. <a href="#find-overlap-implementation">FindOverlap() 실행 흐름</a>에서 조건별 반환값을 확인하세요.</p>
+        <pre><code>OutOverlapPoint = Start + MoveDirection * EntryDistance;</code></pre>
+        <p class="math-en" lang="en">An entry fraction of 0.4 means 40% of this move. An entry distance of 4 means traveling 4 units from the start. Both describe the same contact at <code>(4, 0, 0)</code>.</p>
+        <figure class="math-demo">
+          <figcaption>경로의 Z 높이를 바꿔 구에 닿는지 확인하기</figcaption>
+          <canvas id="sweep-plot" width="600" height="240" role="img" aria-label="Y가 0인 XZ 단면에서 고정된 구와 발사체의 수평 경로">아래 결과에서 겹침 여부와 선분의 첫 접점을 읽을 수 있습니다.</canvas>
+          <div class="math-controls">
+            <label for="sweep-height"><span>이동 경로의 Z <output id="sweep-height-value" for="sweep-height">0.0</output></span><input type="range" id="sweep-height" min="-2.5" max="2.5" step="0.1" value="0"></label>
+          </div>
+          <p id="sweep-output" class="math-output" aria-live="polite">첫 접점 (4, 0, 0) · EntryDistance = 4 · EntryFraction = 0.4. 끝점은 구 밖입니다.</p>
+        </figure>
+        <details>
+          <summary>Z가 0.6일 때 첫 접점에 제곱근이 들어가는 이유</summary>
+          <p>원 위에서는 중심까지의 거리 제곱이 1이므로 <code>(x − 5)² + z² = 1</code>입니다. <code>z = 0.6</code>을 대입하면 <code>(x − 5)² = 0.64</code>이고, 제곱근을 구하면 <code>x = 5 ± 0.8</code>입니다. 왼쪽에서 오른쪽으로 이동하므로 <code>x = 4.2</code>에서 먼저 닿습니다. 시작점부터의 진입 거리는 <code>4.2</code>이고, 진입 비율은 <code>4.2 / 10 = 0.42</code>입니다.</p>
+        </details>
+        <h3 id="sweep-quadratic">근의 공식으로 진입점과 이탈점 구하기 <span class="math-heading-en" lang="en">Entry and Exit with the Quadratic Formula</span></h3>
+        <p>이동 거리를 기준으로 식을 세울 때는 방향 벡터의 길이를 1로 맞춥니다. 시작점부터 <code>s</code>만큼 이동한 위치는 <code>Start + MoveDirection × s</code>입니다. 이 예제에서 <code>Start.X = 0</code>, <code>MoveDirection.X = 1</code>이므로 이동 중 X 좌표가 <code>s</code>가 됩니다. 구의 중심 X는 5, 반지름은 1입니다.</p>
+        <pre><code>(s − 5)² = 1
+s² − 10s + 24 = 0</code></pre>
+        <p><code>as² + bs + c = 0</code>의 근은 <code>s = (−b ± √Δ) / (2a)</code>이고 <code>Δ = b² − 4ac</code>는 판별식입니다. 이 예제에서는 <code>a = 1</code>, <code>b = −10</code>, <code>c = 24</code>라서 <code>Δ = 100 − 96 = 4</code>입니다. 두 해 <code>(10 − 2) / 2 = 4</code>와 <code>(10 + 2) / 2 = 6</code> 중 작은 해가 진입 거리입니다.</p>
+        <h4>진입 거리 <code>EntryDistance</code> 구하기</h4>
+        <p>계산을 단순화하려고 <code>b</code>의 절반을 <code>HalfB</code>에 담습니다. 여기서는 구 중심에서 출발점으로 향하는 벡터 <code>(−5, 0, 0)</code>와 단위 이동 방향 <code>(1, 0, 0)</code>의 내적이므로 <code>HalfB = −5</code>입니다. <code>DistanceTerm</code>은 시작점에서 중심까지의 거리 제곱에서 반지름 제곱을 뺀 <code>25 − 1 = 24</code>입니다.</p>
+        <pre><code>Discriminant  = HalfB² − DistanceTerm = 25 − 24 = 1
+EntryDistance = −HalfB − √Discriminant = 5 − 1 = 4</code></pre>
+        <p>일반 근의 공식에 <code>a = 1</code>, <code>b = 2 × HalfB</code>를 넣으면 <code>Δ = 4 × Discriminant</code>입니다. 분자의 <code>2</code>와 분모의 <code>2</code>가 약분돼 위 식의 <code>−HalfB − √Discriminant</code>가 됩니다. 구 밖에서 출발했으므로 작은 근을 고르고, 이번 이동의 <code>0 ≤ EntryDistance ≤ MoveDistance</code> 범위에 있으면 첫 접점을 계산합니다.</p>
+        <details>
+          <summary>비율로 풀면 어떻게 <code>EntryFraction = 0.4</code>가 나왔을까?</summary>
+          <p>전체 변위에 곱할 비율을 <code>t</code>로 둡니다. 이동 중 X 좌표를 <code>10t</code>로 놓으면 <code>(10t − 5)² = 1</code>, 즉 <code>100t² − 100t + 24 = 0</code>입니다. 판별식은 <code>400</code>이고 두 해는 <code>(100 − 20) / 200 = 0.4</code>와 <code>(100 + 20) / 200 = 0.6</code>입니다.</p>
+          <pre><code>(10t − 5)² = (10t − 5) × (10t − 5)
+            = 10t × 10t − 50t − 50t + 25
+            = 100t² − 100t + 25</code></pre>
+          <p>첫 항의 <code>10t × 10t</code>에서 10끼리 곱하면 100, t끼리 곱하면 t²입니다. 우변의 1을 왼쪽으로 옮기면 상수항이 24가 됩니다.</p>
+          <p>이번에는 <code>Projection = (−5) × 10 = −50</code>과 축약한 판별식 <code>Projection² − 100 × 24 = 100</code>을 사용해 분자에서 제곱근을 없애 봅시다. 작은 근 <code>(50 − √100) / 100</code>의 분자와 분모에 <code>50 + √100</code>을 곱하면 분자가 <code>50² − 100 = 100 × 24</code>로 정리됩니다. <code>100</code>을 약분하면 <code>EntryFraction = 24 / (50 + √100) = 0.4</code>가 됩니다. 이 비율을 이동 거리 10에 곱하면 첫 접점까지의 거리가 4가 됩니다.</p>
+        </details>
+        <p class="math-en" lang="en">With a unit direction, the roots 4 and 6 are travel distances. With the full movement delta, the roots 0.4 and 0.6 are fractions of the segment. Multiplying each fraction by the movement length of 10 gives the same entry and exit distances.</p>
+        <h3 id="quadratic-game-examples">게임에서 근의 공식 쓰기 <span class="math-heading-en" lang="en">Quadratic Equations in Games</span></h3>
+
+        <h4 id="quadratic-projectile">발사체가 구 중심보다 높은 곳을 지나갈 때</h4>
+        <p>발사체가 한 Tick에 <code>(0, 0, 0.8)</code>에서 <code>(10, 0, 0.8)</code>로 이동한다고 가정합니다. 구의 중심은 <code>(5, 0, 0)</code>, 반지름은 <code>1</code>입니다. 이동 비율 <code>t</code>에서 발사체 위치는 <code>(10t, 0, 0.8)</code>이고, 중심에서 발사체까지의 X·Z 차이는 <code>10t − 5</code>와 <code>0.8</code>입니다.</p>
+        <p><strong>왜 <code>t²</code>이 생길까요?</strong> 두 축의 좌표 차이를 제곱해서 더하면 피타고라스 정리에 따라 중심까지의 거리 제곱을 구할 수 있어요. 먼저 X축의 차이인 <code>10t − 5</code>를 자기 자신과 곱해 봅니다.</p>
+        <pre><code>(10t − 5)²
+= (10t − 5) × (10t − 5)
+= <strong>10t × 10t</strong> − (10t × 5) − (5 × 10t) + (5 × 5)
+= <strong>100t²</strong> − 50t − 50t + 25
+= 100t² − 100t + 25</code></pre>
+        <p>첫 항은 각 괄호에서 <code>10t</code>를 하나씩 가져와 곱한 값이에요. 숫자끼리 곱하면 <code>10 × 10 = 100</code>, 변수끼리 곱하면 <code>t × t = t²</code>가 됩니다. 여기에 Z축 차이의 제곱 <code>0.8² = 0.64</code>를 더한 값이 반지름 제곱 <code>1²</code>이 되는 지점을 구합니다.</p>
+        <pre><code>(10t − 5)² + 0.8² = 1²
+100t² − 100t + 24.64 = 0
+판별식 = 10000 − 4 × 100 × 24.64 = 144
+t = (100 ± 12) / 200 = 0.44 또는 0.56</code></pre>
+        <p>발사체는 이동의 <strong>44%</strong> 지점인 <code>(4.4, 0, 0.8)</code>에서 먼저 닿고, <strong>56%</strong> 지점인 <code>(5.6, 0, 0.8)</code>에서 나옵니다. 두 비율에 전체 길이 10을 곱하면 <code>4.4</code>와 <code>5.6</code>이 각각 진입 거리와 이탈 거리입니다. <a href="#sweep-plot">위의 Overlap 실습</a>에서 Z를 <code>0.8</code>로 맞추면 첫 접점을 확인할 수 있어요.</p>
+        <p class="math-en" lang="en">For a projectile passing the sphere at <code>Z = 0.8</code>, expanding <code>(10t − 5)²</code> multiplies a <code>10t</code> from each factor, giving <code>100t²</code>. The two roots are entry at 0.44 and exit at 0.56, where <code>t</code> is a fraction of the movement during one tick.</p>
+
+        <h4 id="quadratic-jump">캐릭터가 점프할 때 같은 높이를 두 번 지나는 이유</h4>
+        <p>캐릭터가 높이 <code>0 m</code>에서 위쪽(+Z)으로 <code>6 m/s</code>의 속도로 뛰고, 아래쪽으로 일정한 <code>8 m/s²</code>의 가속도를 받는다고 가정합니다. 여기서 <code>t</code>는 점프하고 나서 흐른 시간(초)입니다.</p>
+        <p><strong>점프에서는 왜 <code>t²</code>이 생길까요?</strong> 처음 Z축 속도는 <code>6</code>이고, <code>t</code>초 후의 Z축 속도는 <code>6 − 8t</code>예요. 일정한 가속도에서는 두 속도의 평균이 <code>6 − 4t</code>이고, 이 평균 속도에 시간 <code>t</code>를 곱하면 이동한 높이가 됩니다. 이때 <code>−4t × t = −4t²</code>이 생겨요.</p>
+        <pre><code>높이 Z(t) = (6 − 4t) × t = 6t − 4t²
+높이가 2 m일 때  4t² − 6t + 2 = 0
+판별식 = 36 − 4 × 4 × 2 = 4
+t = (6 ± 2) / 8 = 0.5초 또는 1.0초</code></pre>
+        <figure class="math-demo math-jump">
+          <figcaption>점프 중 높이 2 m를 지나는 두 시점</figcaption>
+          <svg viewBox="0 0 440 228" role="img" aria-labelledby="math-jump-title math-jump-desc">
+            <title id="math-jump-title">캐릭터 점프의 시간별 Z 높이</title>
+            <desc id="math-jump-desc">높이는 0초에 0미터에서 시작해 0.5초에 상승하며 2미터를 지난다. 0.75초에 2.25미터로 가장 높고, 1.0초에 하강하며 다시 2미터를 지난다. 1.5초에 높이가 0미터가 된다.</desc>
+            <line x1="55" y1="188" x2="416" y2="188" stroke="var(--muted)" />
+            <line x1="55" y1="188" x2="55" y2="36" stroke="var(--muted)" />
+            <line x1="55" y1="76" x2="405" y2="76" stroke="var(--muted)" stroke-dasharray="5 4" />
+            <line x1="165" y1="76" x2="165" y2="188" stroke="var(--line)" stroke-dasharray="4 4" />
+            <line x1="275" y1="76" x2="275" y2="188" stroke="var(--line)" stroke-dasharray="4 4" />
+            <path d="M 55 188 Q 220 -64 385 188" fill="none" stroke="var(--accent)" stroke-width="3" />
+            <circle cx="165" cy="76" r="5" fill="var(--observer)" />
+            <circle cx="275" cy="76" r="5" fill="var(--observer)" />
+            <text x="55" y="28">Z 높이 (m)</text>
+            <text x="48" y="82" text-anchor="end">2 m</text>
+            <text x="48" y="194" text-anchor="end">0</text>
+            <text x="154" y="63" text-anchor="end">상승</text>
+            <text x="286" y="63">하강</text>
+            <text x="165" y="212" text-anchor="middle">0.5초</text>
+            <text x="275" y="212" text-anchor="middle">1.0초</text>
+            <text x="426" y="212" text-anchor="end">시간 (s)</text>
+          </svg>
+        </figure>
+        <p><strong>0.5초에는 올라가면서</strong> 2 m를 지나고, <strong>1.0초에는 내려오면서</strong> 같은 높이를 지납니다. 하강 중 특정 높이를 지나는 시점을 게임 로직에서 찾고 싶으면 이 예제에서는 두 번째 근인 <code>1.0초</code>를 사용해요.</p>
+        <p class="math-en" lang="en">During a jump, velocity changes with time. Multiplying the average vertical velocity <code>6 − 4t</code> by elapsed time gives the <code>t²</code> term. The character crosses 2 m on the way up at 0.5 seconds and on the way down at 1.0 second.</p>
+        <div id="find-overlap-implementation" data-search data-title="FindOverlap() 실행 흐름 · UE Chaos RaySphere" data-keywords="FindOverlap Sphere RaySphere Chaos EntryDistance HalfB Discriminant OutOverlapPoint initial overlap 초기 겹침 구 충돌 반지름 접점 정규화 반환값 단위 방향">
+          <h3><code>FindOverlap()</code> 실행 흐름 <span class="math-heading-en" lang="en">Inside FindOverlap()</span></h3>
+          <p>이 예제의 <code>FindOverlap()</code>은 한 Tick에 발사체 중심이 <code>Start</code>에서 <code>End</code>까지 이동할 때, 중심이 <code>Center</code>이고 반지름이 <code>Radius</code>인 구에 닿는지 검사합니다. <strong>반환값 <code>bool</code>은 겹침 여부</strong>이고, <strong>좌표는 <code>OutOverlapPoint</code></strong>에 기록합니다. 결과가 <code>false</code>이면 출력 변수에 값을 쓰지 않으므로, 호출하는 쪽은 <code>true</code>일 때 좌표를 사용합니다.</p>
+          <ol>
+            <li><strong>시작점이 이미 겹치는지 확인합니다.</strong> 반지름이 유효한지 먼저 확인합니다. <code>StartDistanceSquared ≤ RadiusSquared</code>이면 구 안이나 표면에서 시작한 경우입니다. 움직이기 전부터 겹쳤으므로 <code>OutOverlapPoint = Start</code>로 바로 성공합니다. 그래서 안에서 멈춰 있어도 이 경우에 해당합니다.</li>
+            <li><strong>이동을 방향과 거리로 나눕니다.</strong> <code>MoveDelta = End − Start</code>의 길이가 <code>MoveDistance</code>입니다. 구 밖에서 이동 거리가 0이면 <code>false</code>를 반환합니다. 움직였다면 변위를 길이로 나눠 길이가 1인 <code>MoveDirection</code>을 만듭니다. 예제의 변위 <code>(10, 0, 0)</code>는 방향 <code>(1, 0, 0)</code>과 거리 <code>10</code>으로 나뉩니다.</li>
+            <li><strong>구 표면에 처음 닿기까지의 거리를 구합니다.</strong> <code>HalfB</code>는 이차식의 일차항 계수 절반이며, <code>DistanceTerm</code>은 시작점 거리 제곱과 반지름 제곱의 차이입니다. <code>Discriminant</code>가 음수면 이동 경로를 직선으로 연장해도 구에 닿지 않습니다. 0이면 한 점에서 접하고, 양수면 교차점이 두 개입니다. 구 밖에서 출발하므로 <a href="#sweep-quadratic">근의 공식</a>의 작은 해를 <code>EntryDistance</code>로 사용합니다.</li>
+            <li><strong>이번 Tick 안에 닿았는지 확인합니다.</strong> <code>EntryDistance</code>가 음수면 접점이 시작점 뒤에 있고, <code>MoveDistance</code>보다 크면 끝점보다 앞쪽에 있습니다. <code>0 ≤ EntryDistance ≤ MoveDistance</code>일 때에만 <code>Start + MoveDirection × EntryDistance</code>로 좌표를 구해 <code>OutOverlapPoint</code>에 기록하고 <code>true</code>를 반환합니다.</li>
+          </ol>
+          <div id="find-overlap-cases" data-search data-title="FindOverlap() 그림 예시" data-keywords="FindOverlap FSphereCollision 선분 첫 접점 접선 초기 겹침 이동 거리 판별식 false true OutOverlapPoint">
+            <h4>그림으로 보는 <code>FSphereCollision::FindOverlap()</code></h4>
+            <p><code>SSMCore</code>에서 중심 <code>(0, 0, 0)</code>, 반지름 <code>5</code>인 구를 검사하는 네 가지 예시입니다. 그림은 <code>Z = 0</code>인 XY 평면이고, <code>End</code>는 이번 Tick에 가려던 지점입니다.</p>
+            <figure class="math-example-figure">
+              <img src="assets/game-math/find-overlap-segments.png" width="1240" height="520" decoding="async" alt="같은 출발점 (−10, 3)과 첫 접점 (−4, 3). 왼쪽은 예정 끝점이 (6, 3)이라 이동 거리 16 안에서 닿아 true와 접점을 반환합니다. 오른쪽은 예정 끝점이 (−6, 3)이라 이동 거리 4로는 닿지 않아 false를 반환합니다.">
+              <figcaption>두 이동선 모두 첫 접점까지의 거리는 <code>6</code>입니다. 이번 이동이 <code>16</code>이면 그 안의 첫 접점 <code>(−4, 3)</code>을 기록합니다. <code>4</code>만 움직일 때는 접점까지 아직 <code>2</code>가 남아 <code>false</code>를 반환합니다. <a href="assets/game-math/find-overlap-segments.png">그림 크게 보기</a></figcaption>
+            </figure>
+            <figure class="math-example-figure">
+              <img src="assets/game-math/find-overlap-boundaries.png" width="1240" height="510" decoding="async" alt="왼쪽은 높이 Y가 5인 수평 경로가 구의 표면 (0, 5)에 딱 한 번 닿아 true를 반환합니다. 오른쪽은 구 안의 (0, 3)에서 시작하고 멈춰 있어 true와 시작점 (0, 3)을 반환합니다.">
+              <figcaption>구를 딱 스치면 판별식은 <code>0</code>이고 접점 <code>(0, 5)</code>를 기록합니다. 구 안에서 출발하면 이미 겹친 상태이므로 이동 거리가 <code>0</code>이어도 시작점 <code>(0, 3)</code>을 기록합니다. <a href="assets/game-math/find-overlap-boundaries.png">그림 크게 보기</a></figcaption>
+            </figure>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <caption>중심 X = 5, 반지름 1인 구와 X축 위 이동</caption>
+              <thead><tr><th scope="col">Start.X → End.X</th><th scope="col">반환값</th><th scope="col">이유와 출력 좌표</th></tr></thead>
+              <tbody>
+                <tr><td>0 → 10</td><td><code>true</code></td><td>이동 거리 10 안에서 처음 닿습니다. <code>OutOverlapPoint.X = 4</code>.</td></tr>
+                <tr><td>0 → 4</td><td><code>true</code></td><td>끝점에서 정확히 닿습니다. <code>OutOverlapPoint.X = 4</code>.</td></tr>
+                <tr><td>0 → 3</td><td><code>false</code></td><td>접점은 4만큼 이동해야 닿는데 이번에는 3까지만 이동합니다.</td></tr>
+                <tr><td>0 → −10</td><td><code>false</code></td><td>구가 이동 방향의 반대편에 있어서 진입 거리가 음수입니다.</td></tr>
+                <tr><td>5.5 → 5.5</td><td><code>true</code></td><td>구 안에서 시작합니다. <code>OutOverlapPoint.X = 5.5</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>예를 들어 표적의 충돌 범위가 구이고 발사체 중심을 점으로 근사한다면, 다음과 같이 한 구간을 검사할 수 있습니다. <code>FindOverlap()</code>은 위 조건을 따른다고 가정한 학습용 함수입니다. 엔진의 겹침 이벤트를 받으려면 아래의 컴포넌트 설정도 필요합니다.</p>
+          <pre><code>FVector End = Start + Velocity * DeltaTime;
+FVector OutOverlapPoint;
+if (FindOverlap(Start, End, Center, Radius, OutOverlapPoint))
+{
+    End = OutOverlapPoint;
+}</code></pre>
+
+          <h4>UE Chaos의 <code>RaySphere()</code>와 연결하기</h4>
+          <p>UE 5.9의 <code>Chaos::Raycasts::RaySphere()</code>는 시작점 <code>RayStart</code>, 길이 1인 방향 <code>RayDir</code>, 최대 검사 거리 <code>RayLength</code>를 받습니다. 위 예제에서는 <code>End − Start</code>를 정규화한 값이 방향에, 변위의 길이가 최대 거리에 해당합니다. 엔진 소스가 있으면 <code>Chaos/Raycasts.h</code>에서 이 함수가 첫 진입 거리를 검사하는 과정을 확인할 수 있습니다.</p>
+          <p>Chaos의 <code>OutTime</code>은 단위 방향을 따라 잰 거리라 예제의 <code>EntryDistance = 4</code>에 대응합니다. UE의 월드 트레이스에서 보는 <code>FHitResult::Time</code>은 전체 경로에서의 <code>0~1</code> 비율이라 같은 예제에서는 <code>0.4</code>에 해당합니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/FHitResult">Epic · FHitResult</a></p>
+          <details>
+            <summary>초기 겹침, 접선, 두께는 Chaos에서 어떻게 처리하나요?</summary>
+            <p>예제 함수는 구 안이나 표면에서 시작하면 <code>Start</code> 좌표를 기록합니다. UE 5.9의 <code>RaySphere()</code>는 두께를 포함한 구의 내부에서 시작할 때 <code>OutTime = 0</code>을 기록하고 이 분기에서는 위치와 법선을 쓰지 않습니다. 일반 교차에서는 위치와 법선도 계산합니다.</p>
+            <p>Chaos는 판별식이 0에 매우 가까울 때 접선으로 근사할 수 있고, <code>RayThickness</code>를 구 반경에 더해 두께를 반영합니다. 위 예제는 발사체 중심을 두께가 없는 점으로 보므로 <code>RayThickness = 0</code>인 경우에 해당합니다.</p>
+          </details>
+          <p class="math-en" lang="en">The sample helper <code>FindOverlap()</code> returns a boolean and writes the point through <code>OutOverlapPoint</code>. It handles initial overlap first, then normalizes the movement and accepts a first contact only within this tick’s travel distance. Chaos <code>RaySphere()</code> uses the same distance-based approach for the intersection.</p>
+        </div>
+
+        <h3>내적으로 이동 방향 확인하기 <span class="math-heading-en" lang="en">Reading the Direction from a Dot Product</span></h3>
+        <p><code>HalfB = FVector::DotProduct(CenterToStart, MoveDirection)</code>에서 <code>CenterToStart</code>는 구 중심에서 시작점으로 향하는 벡터입니다. <code>HalfB</code>가 음수면 이동을 시작할 때 구 중심과 가까워집니다. 그림의 화살표는 길이 2인 변위이고, 내적에는 길이 1로 정규화한 방향을 사용합니다. 왼쪽으로 가는 경로는 구에 가까워지지만 두 칸 이동하면 <code>X = 3</code>이라 반경 1인 구까지 닿지 않습니다.</p>
+        <figure class="math-demo math-projection">
+          <figcaption>단위 이동 방향과의 내적 <code>HalfB</code></figcaption>
+          <svg viewBox="0 0 440 214" role="img" aria-labelledby="math-projection-title math-projection-description">
+            <title id="math-projection-title">UE XZ 단면에서 출발점의 세 이동 방향 비교</title>
+            <desc id="math-projection-description">X는 오른쪽 전방이며 Z는 위쪽, Y는 0이다. 구 중심은 (0, 0, 0), 반경은 1, 시작점은 (5, 0, 0)이다. 각 이동을 길이 1로 정규화한 뒤 내적하면 왼쪽은 음수 5, 오른쪽은 양수 5, 위쪽은 0이다.</desc>
+            <defs>
+              <marker id="math-projection-neutral" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path class="projection-neutral-tip" d="M 0 0 L 10 5 L 0 10 Z" />
+              </marker>
+              <marker id="math-projection-toward" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path class="projection-toward-tip" d="M 0 0 L 10 5 L 0 10 Z" />
+              </marker>
+              <marker id="math-projection-away" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path class="projection-away-tip" d="M 0 0 L 10 5 L 0 10 Z" />
+              </marker>
+              <marker id="math-projection-up" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path class="projection-up-tip" d="M 0 0 L 10 5 L 0 10 Z" />
+              </marker>
+            </defs>
+            <line class="projection-guide" x1="15" y1="120" x2="426" y2="120" />
+            <line class="projection-guide" x1="73" y1="155" x2="73" y2="25" />
+            <text x="425" y="108" text-anchor="end">+X · 전방</text>
+            <text x="84" y="29">+Z · 위</text>
+            <circle class="projection-sphere" cx="73" cy="120" r="38" />
+            <text x="73" y="106" text-anchor="middle">r = 1</text>
+            <line class="projection-vector" x1="73" y1="204" x2="263" y2="204" marker-end="url(#math-projection-neutral)" />
+            <text x="168" y="196" text-anchor="middle">CenterToStart (5, 0, 0)</text>
+            <line class="projection-move projection-toward" x1="263" y1="120" x2="187" y2="120" marker-end="url(#math-projection-toward)" />
+            <line class="projection-move projection-away" x1="263" y1="120" x2="339" y2="120" marker-end="url(#math-projection-away)" />
+            <line class="projection-move projection-up" x1="263" y1="120" x2="263" y2="44" marker-end="url(#math-projection-up)" />
+            <circle class="projection-origin" cx="73" cy="120" r="4" />
+            <circle class="projection-origin" cx="263" cy="120" r="5" />
+            <text x="73" y="177" text-anchor="middle">중심 (0, 0, 0)</text>
+            <text x="263" y="150" text-anchor="middle">시작점 (5, 0, 0)</text>
+            <text x="225" y="107" text-anchor="middle">−5</text>
+            <text x="301" y="107" text-anchor="middle">+5</text>
+            <text x="276" y="72">0</text>
+          </svg>
+        </figure>
+        <p>UE 컴포넌트의 <code>OnComponentBeginOverlap</code> 이벤트를 받으려면 두 컴포넌트 모두 Overlap 이벤트를 생성하도록 설정합니다. <a href="https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/Components/UPrimitiveComponent/OnComponentBeginOverlap?application_version=5.5">Epic · OnComponentBeginOverlap</a></p>
+
+        <div id="sweep-interview" data-search data-title="면접에서 설명할 때 · UE Sweep과 Chaos RaySphere" data-keywords="면접 interview Chaos RaySphere SphereCast 언리얼 Sweep EntryDistance 첫 접점 초기 겹침 터널링">
+          <h3>면접에서 설명할 때 <span class="math-heading-en" lang="en">Explaining It in an Interview</span></h3>
+          <blockquote>
+            <p>빠른 발사체가 한 Tick에 목표를 통과하면 양 끝점에서만 검사할 때 충돌을 놓칠 수 있습니다. 예를 들어 반경 1인 표적이 X = 5에 있고 점으로 근사한 발사체가 X = 0에서 10으로 이동하면, 경로와 구의 교점은 X = 4와 6에 있습니다. 이 중 먼저 닿는 X = 4가 이번 이동의 40% 지점입니다. 처음부터 겹쳤다면 이동 거리 0으로 따로 처리합니다.</p>
+          </blockquote>
+          <p>언리얼에서는 <code>UProjectileMovementComponent</code>의 <code>bSweepCollision</code>을 켜면 이동 구간을 따라 충돌을 검사합니다. 실제 발사체의 충돌 모양과 대상의 채널 응답을 확인한 뒤, 첫 접점의 거리와 이동 비율을 구분해서 설명하세요. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/UProjectileMovementComponent">Epic · Projectile Movement</a></p>
+          <p class="math-en" lang="en">Checking only the endpoints can miss a fast projectile crossing a sphere. Here the first contact is 4 units along a 10-unit segment, so the entry fraction is 0.4. Check for initial overlap before solving for the entry distance.</p>
+        </div>
+      </section>
+
+      <section class="section math-exercises" id="practice" data-search data-title="확인 문제 · 변위, 내적, 외적과 게임 수학" data-keywords="연습 퀴즈 예제 위치 변위 이동 거리 제곱 내적 Dot 외적 CrossProduct 법선 삼각형 정규화 GetSafeNormal 단위 벡터 각도 속력 속도 DeltaTime Overlap 가중치 상대 확률 확률분포 누적 구간 weighted random">
+        <h2>확인 문제 <span class="math-heading-en" lang="en">Practice</span></h2>
+        <h3>위치, 변위, 거리</h3>
+        <details>
+          <summary>몬스터가 (2, 5, 0)에서 (−1, 9, 0)으로 움직였다면 변위는?</summary>
+          <p>변위는 <strong>출발점에서 도착점까지 어느 쪽으로 얼마나 옮겼는지</strong> 나타내는 값입니다. <code>End - Start</code>로 각 축의 값을 빼면 <code>(−1 − 2, 9 − 5, 0 − 0) = (−3, 4, 0)</code>입니다. X는 음의 방향으로 3, Y는 양의 방향으로 4만큼 옮겼습니다.</p>
+          <p><code>Math.h</code>의 <code>FVector::operator-</code>가 이 뺄셈을 합니다. 출발 위치에 변위 <code>(−3, 4, 0)</code>를 더하면 도착 위치 <code>(−1, 9, 0)</code>가 됩니다.</p>
+        </details>
+        <details>
+          <summary>(1, 2, 0)에서 (4, 6, 0)까지 갔다가 돌아오면, 이동 거리와 변위는?</summary>
+          <p>갈 때 변위는 <code>(3, 4, 0)</code>이고 돌아올 때는 <code>(−3, −4, 0)</code>입니다. 두 구간 모두 <code>Size()</code>로 구한 길이가 <code>5</code>이므로 실제로 이동한 거리의 합은 <code>10</code>입니다.</p>
+          <p>처음과 끝 위치가 같으므로 전체 변위는 <code>(0, 0, 0)</code>입니다. 두 구간의 변위를 더해도 같은 결과가 나옵니다.</p>
+        </details>
+        <details>
+          <summary>변위가 (6, 8, 0)일 때 반경 9 안에 들어올까?</summary>
+          <p><code>Delta.SizeSquared()</code>로 각 축을 제곱해 더하면 <code>6² + 8² + 0² = 100</code>이고, 반경 제곱은 <code>9² = 81</code>입니다. <code>100 &gt; 81</code>이므로 바깥입니다.</p>
+          <p>거리와 반경은 둘 다 0 이상이라 제곱해도 큰 쪽이 그대로 유지됩니다. 범위 안인지 확인할 때는 <code>100</code>의 제곱근을 구하는 단계도 생략할 수 있습니다.</p>
+          <p class="math-en" lang="en">The point is outside the radius because its squared distance is 100 and the squared radius is 81.</p>
+        </details>
+        <details>
+          <summary>플레이어에서 (3, 4, 0)만큼 떨어진 아이템을 반경 5 안에서 주울 수 있을까?</summary>
+          <p><code>Delta.SizeSquared() = 3² + 4² = 25</code>이고 줍기 반경의 제곱도 <code>5² = 25</code>입니다. 범위 조건이 <code>Delta.SizeSquared() &lt;= Radius * Radius</code>라면 경계까지 포함하므로 주울 수 있습니다.</p>
+        </details>
+        <h3>내적과 방향</h3>
+        <details>
+          <summary>벡터 (1, 0, 0)과 (−2, 0, 0)의 내적은 몇이고, 각도는 몇 도일까?</summary>
+          <p><code>Math.h</code>의 <code>FVector::Dot()</code>은 같은 축끼리 곱해 더합니다. <code>A.Dot(B) = A.X × B.X + A.Y × B.Y + A.Z × B.Z</code>이고, 이 문제에서는 <code>1 × (−2) + 0 × 0 + 0 × 0 = −2</code>입니다.</p>
+          <p>각도를 알아보려면 두 벡터에 <code>GetSafeNormal()</code>을 적용해 길이를 1로 맞춥니다. 그 결과 <code>(1, 0, 0)</code>과 <code>(−1, 0, 0)</code>의 내적은 <code>−1</code>입니다. 단위 벡터의 내적이 <code>−1</code>이면 두 방향은 서로 반대이고, 각도는 <code>180°</code>입니다.</p>
+          <p class="math-en" lang="en">The dot product is <code>−2</code>. After normalization, it is <code>−1</code>, which corresponds to 180°.</p>
+        </details>
+        <details>
+          <summary>이동 방향 (3, 4, 0)과 옆으로 피한 방향 (4, −3, 0)은 서로 직각일까?</summary>
+          <p><code>A.Dot(B)</code>를 계산하면 <code>3 × 4 + 4 × (−3) + 0 = 12 − 12 = 0</code>입니다. 두 벡터에 모두 방향이 있으므로, 내적 <code>0</code>은 두 방향이 <code>90°</code>라는 뜻입니다.</p>
+          <p>이 문제는 직각인지 확인하는 것이므로 길이를 1로 맞추는 단계를 생략해도 됩니다. 두 길이를 곱해도 결과 <code>0</code>은 그대로입니다.</p>
+        </details>
+        <h3>외적과 법선</h3>
+        <details>
+          <summary>(2, 0, 0)과 (0, 3, 0)의 외적과 삼각형 넓이는?</summary>
+          <p>외적은 두 벡터에 모두 수직인 방향을 구합니다. 현재 <code>SSMCore/Math.h</code>에서 외적을 구하려면 아래 성분식을 직접 계산합니다. Unreal Engine에서는 같은 계산을 <code>FVector::CrossProduct(A, B)</code>로 호출합니다.</p>
+          <pre><code>X = A.Y × B.Z − A.Z × B.Y
+Y = A.Z × B.X − A.X × B.Z
+Z = A.X × B.Y − A.Y × B.X</code></pre>
+          <p>이 문제에서는 X와 Y가 <code>0</code>이고, Z만 <code>2 × 3 − 0 × 0 = 6</code>입니다. 외적 <code>(0, 0, 6)</code>의 길이 <code>6</code>은 두 변으로 만든 평행사변형의 넓이입니다. 삼각형은 그 절반이라 넓이는 <code>3</code>입니다.</p>
+          <p>입력 순서를 바꾸면 <code>(0, 0, −6)</code>으로 수직 방향은 뒤집힙니다. 길이는 그대로 <code>6</code>이므로 삼각형의 넓이도 <code>3</code>입니다.</p>
+          <p class="math-en" lang="en">The cross product is <code>(0, 0, 6)</code>, so the triangle area is half its magnitude, or <code>3</code>. Swapping the inputs flips the normal and leaves the area unchanged.</p>
+        </details>
+        <details>
+          <summary>삼각형의 두 변이 (1, 2, 0)과 (0, 1, 2)라면, 외적으로 구한 방향이 두 변에 수직인지 어떻게 확인할까?</summary>
+          <p>위 성분식을 적용하면 <code>(2 × 2 − 0 × 1, 0 × 0 − 1 × 2, 1 × 1 − 2 × 0) = (4, −2, 1)</code>입니다. 이 벡터를 <code>N</code>으로 둡니다.</p>
+          <p><code>N.Dot(A) = 4 − 4 + 0 = 0</code>, <code>N.Dot(B) = 0 − 2 + 2 = 0</code>입니다. 둘 다 <code>0</code>이라 <code>N</code>은 두 변에 수직입니다. 면에 수직인 이 방향을 법선이라고 합니다.</p>
+        </details>
+        <details>
+          <summary>메시의 두 변이 (1, 2, 0)과 (2, 4, 0)이라면 삼각형의 넓이는?</summary>
+          <p>두 번째 변은 첫 번째 변을 같은 방향으로 두 배 늘린 값입니다. 위 성분식에 넣으면 <code>Z = 1 × 4 − 2 × 2 = 0</code>이고 X와 Y도 <code>0</code>입니다. 외적의 길이가 <code>0</code>이므로 삼각형의 넓이도 <code>0</code>입니다.</p>
+          <p>세 점이 한 줄에 놓여 면이 생기지 않는 상황입니다. 외적 결과가 영벡터라 <code>GetSafeNormal()</code>을 호출해도 표면 방향으로 쓸 단위 벡터가 만들어지지 않습니다.</p>
+        </details>
+        <h3>단위 방향과 Tick 이동</h3>
+        <details id="practice-unit-motion">
+          <summary>방향이 (3, 4, 0), 속력이 2일 때 0.5초 동안의 변위는?</summary>
+          <ol>
+            <li><strong>방향 벡터의 길이를 구합니다.</strong> XY 평면에서 가로 3, 세로 4로 만든 직각삼각형의 빗변이 길이입니다. <code>SizeSquared()</code>는 <code>3² + 4² + 0² = 25</code>, <code>Size()</code>는 <code>Math::Sqrt(25) = 5</code>를 구합니다.</li>
+            <li><strong>길이를 1로 맞춥니다.</strong> <code>GetSafeNormal()</code>이 각 성분을 길이 <code>5</code>로 나눕니다. <code>(3 ÷ 5, 4 ÷ 5, 0 ÷ 5) = (0.6, 0.8, 0)</code>입니다. 가로와 세로의 비율은 <code>3:4</code>로 같고, 길이만 <code>5 ÷ 5 = 1</code>이 됩니다 (벡터 정규화).</li>
+            <li><strong>이번에 움직인 양을 구합니다.</strong> 단위 방향에 초당 속력 <code>2</code>를 곱하면 속도는 <code>(1.2, 1.6, 0)</code>입니다. 여기에 <code>0.5초</code>를 곱하면 이번 변위는 <code>(0.6, 0.8, 0)</code>입니다.</li>
+          </ol>
+          <p>이번 이동 거리가 <code>2 × 0.5 = 1</code>이라서 단위 방향과 변위의 성분이 같습니다. 출발 위치가 <code>(10, 20, 0)</code>이었다면 위치에 변위를 더한 <code>(10.6, 20.8, 0)</code>이 새 위치입니다.</p>
+          <p class="math-en" lang="en">Multiply the unit direction <code>(0.6, 0.8, 0)</code> by the travel distance <code>2 × 0.5 = 1</code>.</p>
+        </details>
+        <details>
+          <summary>미사일과 목표가 같은 위치라면 GetSafeNormal()의 결과는?</summary>
+          <p>목표 위치에서 미사일 위치를 빼면 <code>(0, 0, 0)</code>입니다. 길이가 <code>0</code>이므로 방향을 정할 수 없습니다.</p>
+          <p><code>Math.h</code>의 <code>GetSafeNormal()</code>은 길이가 0보다 클 때만 나누고, 이 경우에는 모든 축이 0인 <code>FVector{}</code>를 반환합니다 (영벡터).</p>
+        </details>
+        <h3>이동 경로의 겹침</h3>
+        <details>
+          <summary>Overlap 실습에서 Z가 1이면 어디에서 닿을까?</summary>
+          <p><a href="#sweep-plot">Overlap 실습</a>의 구는 중심이 <code>(5, 0, 0)</code>이고 반지름이 <code>1</code>입니다. 높이 <code>Z = 1</code>에서 수평으로 이동하면, 구 중심에서 이동선까지의 가장 짧은 거리가 반지름과 같은 <code>1</code>이라 표면을 딱 한 점에서 스칩니다 (판별식 <code>0</code>).</p>
+          <p>첫 접점은 <code>(5, 0, 1)</code>입니다. 출발점 <code>(0, 0, 1)</code>에서 <code>5</code>만큼 갔고 전체 이동 거리는 <code>10</code>이므로, 이번 이동의 <code>5 ÷ 10 = 0.5</code> 지점입니다. <code>Z</code>가 <code>1</code>보다 커지면 이동선이 구를 비켜 갑니다.</p>
+          <p class="math-en" lang="en">At <code>Z = 1</code>, the path is tangent to the sphere at <code>(5, 0, 1)</code>, halfway along the segment.</p>
+        </details>
+        <details>
+          <summary>첫 접점은 4만큼 앞에 있는데, 이번 Tick에 3만큼만 이동하면 충돌일까?</summary>
+          <p>이동선을 길게 보면 <code>4</code>만큼 간 곳에 첫 접점이 있습니다. 하지만 이번 Tick에서 쓸 수 있는 거리는 <code>3</code>이므로 <code>EntryDistance = 4</code>가 <code>MoveDistance = 3</code>보다 큽니다. <code>FindOverlap()</code>은 <code>false</code>를 반환합니다.</p>
+          <p>이번에 정확히 <code>4</code>만큼 갈 수 있다면 끝점이 곧 접점입니다. 함수의 범위 조건에 등호가 있어서 이 경우에는 <code>true</code>입니다.</p>
+        </details>
+        <details>
+          <summary>발사체가 구 안에서 움직이지 않으면 FindOverlap()은 무엇을 기록할까?</summary>
+          <p>구 중심 <code>(5, 0, 0)</code>, 반지름 <code>1</code>, 시작과 끝이 모두 <code>(5.5, 0, 0)</code>이라면 시작점의 거리 제곱은 <code>0.5² = 0.25</code>입니다. 반지름 제곱 <code>1</code> 이하여서 처음부터 겹칩니다.</p>
+          <p><code>FSphereCollision::FindOverlap()</code>은 처음 겹쳤는지 먼저 확인하므로, 이동 거리가 <code>0</code>이어도 <code>true</code>를 반환하고 <code>OutOverlapPoint</code>에 시작점 <code>(5.5, 0, 0)</code>을 기록합니다.</p>
+        </details>
+        <h3>가중치 추첨</h3>
+        <details>
+          <summary>가중치(<span lang="en">weight</span>)가 15, 25, 10이면 각 스킬이 뽑힐 확률은?</summary>
+          <p>각 가중치를 합계 <code>50</code>으로 나누면 <code>30%</code>, <code>50%</code>, <code>20%</code>입니다. <code>0</code>부터 <code>49</code>까지의 정수를 같은 확률로 하나 뽑으면 첫 스킬은 <code>0–14</code>, 두 번째는 <code>15–39</code>, 세 번째는 <code>40–49</code>를 맡습니다. 더 많은 번호를 가진 스킬이 그만큼 더 자주 나옵니다.</p>
+          <p>예를 들어 <code>14</code>는 첫 스킬이고 <code>15</code>는 두 번째 스킬입니다. <code>TRandomWeighted::GetRandom()</code>은 뽑은 수보다 큰 첫 누적 가중치를 찾으므로, <code>15</code>는 경계 <code>15</code>를 지나 다음 구간에 들어갑니다.</p>
+          <p class="math-en" lang="en">Divide each weight by the total to get <code>30%</code>, <code>50%</code>, and <code>20%</code>.</p>
+        </details>
+        <details>
+          <summary>가중치가 같은 물약인데 캐릭터 직업에 따라 확률이 달라질까?</summary>
+          <p>회복 물약의 가중치가 <code>10</code>, 화살의 가중치가 <code>90</code>이라면 둘 다 받을 수 있는 캐릭터의 물약 확률은 <code>10 ÷ (10 + 90) = 10%</code>입니다.</p>
+          <p>화살을 받을 수 없는 캐릭터의 후보에는 물약만 남습니다. 이때 물약 확률은 <code>10 ÷ 10 = 100%</code>입니다. 후보 목록이 바뀌어 전체 가중치가 <code>100</code>에서 <code>10</code>으로 줄었기 때문입니다.</p>
+          <p class="math-en" lang="en">For item drops, add up only the weights of the items eligible for that character class.</p>
+        </details>
+      </section>
+
+      <section class="section" id="sources" data-search data-title="참고 자료 · Unreal Engine API" data-keywords="FVector TVector FHitResult UProjectileMovementComponent Epic UE API">
+        <h2>참고 자료 <span class="math-heading-en" lang="en">References</span></h2>
+        <ul>
+          <li>내적, 길이와 정규화 · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Core/TVector">Epic · TVector</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Core/TVector/GetSafeNormal">GetSafeNormal</a></li>
+          <li>유도 가속도와 이동 중 충돌 검사 · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/UProjectileMovementComponent">Epic · UProjectileMovementComponent</a></li>
+          <li>충돌 위치, 거리와 이동 비율 · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/FHitResult">Epic · FHitResult</a></li>
+          <li>UE의 이동을 이어서 공부할 때. <a href="character-movement-overview.html">Character Movement</a></li>
+        </ul>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

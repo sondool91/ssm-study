@@ -1,0 +1,157 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Unreal Engine 5.9의 루트 모션과 Root Motion Source로 전진 공격을 만들고, Gameplay Ability System의 로컬 예측과 서버 판정을 연결하는 방법입니다.">
+  <title>GAS 액션 · UE 학습 노트</title>
+  <link rel="stylesheet" href="assets/study.css">
+  <script defer src="assets/study.js"></script>
+  <style>
+    .article { word-break: keep-all; overflow-wrap: break-word; }
+    .article code { overflow-wrap: anywhere; }
+    .table-wrap th, .table-wrap td { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+    .movement-figure { margin: 20px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+    .movement-figure a, .movement-figure img { display: block; }
+    .movement-figure a:focus-visible { outline-offset: -3px; }
+    .movement-figure img { width: 100%; height: auto; }
+    .movement-figure figcaption { padding: 10px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+    .root-flow { padding: 0; list-style: none; }
+    .root-flow li { min-width: 0; }
+    @media (max-width: 760px) { .table-wrap th, .table-wrap td { padding: 8px 9px; } }
+    @media print { .movement-figure { break-inside: avoid; } }
+  </style>
+</head>
+<body data-page="root-motion">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="index.html"><span>UE</span> STUDY NOTES</a>
+    <div class="search-wrap"><label class="sr-only" for="article-search">Root Motion 문서 검색</label><input id="article-search" type="search" placeholder="검색 · 몽타주, 2m, 서버 판정…" autocomplete="off" aria-controls="search-results" aria-expanded="false"><div id="search-results" class="search-results" hidden></div></div>
+    <div class="top-actions"><button type="button" data-theme-toggle aria-label="어두운 화면으로 전환">화면 테마</button><button type="button" id="print-button">인쇄</button></div>
+  </div></header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="문서 목차">
+      <div class="sidebar-label">ROOT MOTION</div>
+      <nav aria-label="Root Motion 목차">
+        <a href="#compare">이동 방식 비교</a>
+        <a href="#montage">몽타주의 루트 모션</a>
+        <a href="#root-motion-source">코드로 전방 2m 이동</a>
+        <a href="#gas-network">GAS와 서버 판정</a>
+        <a href="#practice">실습에서 확인할 것</a>
+        <a href="#sources">공식 문서와 엔진 소스</a>
+      </nav>
+      <div class="side-note"><a href="character-movement.html#animation-root-motion">CMC · 이동과 애니메이션</a><br><a href="gas.html#melee">GAS · 근거리 공격</a><br><a href="index.html">← 전체 학습 문서</a></div>
+    </aside>
+    <main class="article" id="main">
+      <header class="hero">
+        <h1>GAS 액션</h1>
+        <p class="eyebrow">Root Motion과 GAS 돌진 공격</p>
+        <p class="lead">같은 돌진 베기를 두 가지로 만들 수 있습니다. 클립에 기록된 발동작에 맞춰 전진하거나, Gameplay Ability System(GAS)에서 전방 2m를 목표로 정하고 제자리 베기 몽타주를 함께 재생합니다.</p>
+        <div class="meta"><span class="badge">Unreal Engine 5.9.0</span><span>Character Movement Component · Gameplay Ability System</span><span>2026-12-01</span></div>
+      </header>
+
+      <section class="section" id="compare" data-search data-title="Root Motion과 Root Motion Source 비교" data-keywords="RootMotion 루트모션 루트 모션 RootMotionSource 루트 모션 소스 캡슐 몽타주 애니메이션 돌진 CMC">
+        <h2>두 방식은 이동 데이터를 어디에서 얻을까?</h2>
+        <figure class="movement-figure">
+          <a href="assets/root-motion/movement-paths.png" aria-label="두 가지 루트 모션 경로 그림 원본 열기"><img src="assets/root-motion/movement-paths.png" width="2160" height="1456" decoding="async" alt="애니메이션 경로는 시퀀스의 루트 본 변위를 몽타주에서 추출하고, 코드 경로는 전방 200센티미터 목표를 Root Motion Source에 전달합니다. 두 경로 모두 캐릭터 이동 컴포넌트가 충돌을 처리하며 캡슐을 움직입니다."></a>
+          <figcaption>두 구현에서 Character Movement Component(CMC)가 이동과 충돌을 처리합니다. 그림을 누르면 원본이 열립니다.</figcaption>
+        </figure>
+        <div class="table-wrap"><table>
+          <caption class="sr-only">애니메이션 루트 모션과 코드 기반 루트 모션 소스 비교</caption>
+          <thead><tr><th scope="col">방식</th><th scope="col">이동 데이터</th><th scope="col">어울리는 상황</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">애니메이션 루트 모션</th><td>Animation Sequence의 최상위 <code>root</code> 본에 기록한 이동·회전</td><td>발을 딛는 순간과 전진 타이밍을 맞춘 돌진 베기, 구르기, 턱 올라가기</td></tr>
+            <tr><th scope="row">Root Motion Source</th><td>코드가 지정한 목적지·이동 시간 같은 값</td><td>스킬 기획에 따라 전진 거리와 이동 시간을 조절하는 돌진</td></tr>
+            <tr><th scope="row">일반 이동과 제자리 애니메이션</th><td>입력·가속도·이동 모드로 계산한 속도</td><td>평소 걷기와 달리기처럼 속도나 방향을 계속 바꾸는 동작</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section class="section" id="montage" data-search data-title="몽타주에서 애니메이션 루트 모션을 추출하는 흐름" data-keywords="Enable Root Motion Root Motion Mode Root Motion from Montages Only Slot AnimSequence Animation Montage ExtractRootMotionFromTrackRange TickCharacterPose">
+        <h2>몽타주가 재생 구간의 루트 변화를 전달합니다</h2>
+        <ol class="flow root-flow" aria-label="몽타주 루트 모션 세 단계">
+          <li class="flow-node"><b>1. 시퀀스</b><span>돌진 베기 클립의 <code>root</code> 본에 이동·회전이 기록되어 있습니다.</span></li>
+          <li class="flow-node"><b>2. 몽타주</b><span>이번 틱에 재생한 구간의 루트 변화량을 추출합니다. 예를 들어 0.20초에서 0.22초까지 움직인 8cm를 읽습니다.</span></li>
+          <li class="flow-node"><b>3. 캐릭터 이동</b><span>CMC가 이 변화를 월드 방향으로 변환하고 이동 모드와 충돌을 적용해 캡슐을 움직입니다.</span></li>
+        </ol>
+        <p>실습에서는 클립의 <strong>Enable Root Motion</strong>을 켜고, 몽타주에 시퀀스를 넣은 뒤 AnimGraph에 같은 이름의 <strong>Slot</strong>을 연결합니다. Animation Blueprint의 <strong>Root Motion Mode</strong>를 <strong>Root Motion from Montages Only</strong>로 두면 평소 이동은 입력으로 처리하고, 돌진 몽타주에서 루트 이동을 사용합니다.</p>
+        <p class="section-intro">Slot은 몽타주의 베기 자세를 출력 포즈에 합칩니다. 루트 변위는 CMC의 이동 계산에서 사용하므로, 벽에 막히면 클립에 기록된 거리보다 짧게 이동할 수 있습니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/root-motion-in-unreal-engine">Epic · Root Motion 설정</a> · <span>AnimMontage.cpp · ExtractRootMotionFromTrackRange 호출 (2654줄)</span></p>
+      </section>
+
+      <section class="section" id="root-motion-source" data-search data-title="Root Motion Source · 코드로 전방 2m 돌진" data-keywords="RootMotionSource Apply Root Motion Move to Force ApplyRootMotionMoveToForce FRootMotionSource_MoveToForce Target Location Duration 200cm 2m 2미터 도착 Restrict Speed to Expected">
+        <h2>코드로 전방 2m 돌진하기</h2>
+        <p>평지에서 발동 시점의 위치와 수평 전방을 읽고, <strong>목표 월드 좌표</strong>를 계산합니다. Gameplay Ability(게임플레이 어빌리티)에서는 <strong>Apply Root Motion Move to Force</strong> 태스크에 그 좌표를 넣습니다.</p>
+        <pre><code>FVector StartLocation = Avatar-&gt;GetActorLocation();
+FVector Forward = Avatar-&gt;GetActorForwardVector().GetSafeNormal2D();
+FVector TargetLocation = StartLocation + Forward * 200.0f;</code></pre>
+        <div class="table-wrap"><table>
+          <caption class="sr-only">전방 2m 지상 돌진의 Ability Task 입력</caption>
+          <thead><tr><th scope="col">태스크 입력</th><th scope="col">예시 값</th><th scope="col">의미</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Target Location</th><td><code>TargetLocation</code></td><td>발동 위치에서 수평으로 전방 200cm</td></tr>
+            <tr><th scope="row">Duration</th><td><code>0.25</code></td><td>목표 이동 시간은 0.25초</td></tr>
+            <tr><th scope="row">Set New Movement Mode</th><td><code>false</code></td><td>현재 이동 모드 유지</td></tr>
+            <tr><th scope="row">Restrict Speed to Expected</th><td><code>true</code></td><td>충돌 뒤 남은 거리를 따라잡으려는 급가속을 제한</td></tr>
+            <tr><th scope="row">Path Offset Curve</th><td><code>None</code></td><td>예제에서는 별도의 궤적 오프셋을 추가하지 않음</td></tr>
+            <tr><th scope="row">Velocity on Finish Mode</th><td><code>Set Velocity</code> → <code>(0, 0, 0)</code></td><td>지상 돌진을 멈추고 싶을 때 적용하는 설정</td></tr>
+          </tbody>
+        </table></div>
+        <p>태스크는 <code>FRootMotionSource_MoveToForce</code>를 만들어 <code>UCharacterMovementComponent::ApplyRootMotionSource</code>로 등록합니다. GAS를 쓰지 않는 C++ 이동 로직에서도 같은 CMC API를 사용할 수 있습니다. <strong>제자리(In-Place) 베기 몽타주</strong>를 함께 재생하면 자세와 타격 타이밍을 유지하면서 코드가 이동을 맡습니다. 애니메이션 루트 모션이 추출된 프레임에는 CMC가 그 속도를 우선 적용합니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/BlueprintAPI/Ability/Tasks/ApplyRootMotionMovetoForce">Epic · 태스크 입력과 출력</a> · <span>CharacterMovementComponent.cpp · ApplyRootMotionToVelocity (4528줄)</span></p>
+        <div class="callout"><p><strong>200cm는 목표 거리입니다.</strong> 벽과 지형이 실제 이동을 제한할 수 있습니다. 로컬 UE 5.9에서 이 태스크가 시간 만료 시 완료 이벤트를 보낼 때는 목표와의 3차원 거리가 50 cm 미만이어야 <code>On Timed Out and Destination Reached</code>를 선택합니다. 거리 자체를 판정에 사용한다면 서버의 실제 위치와 허용 오차로 검사합니다. <span>태스크 도착 판정 · TickTask (89줄)</span></p></div>
+        <details>
+          <summary>목표가 X = 200 cm일 때, X = 150과 151 중 어느 쪽이 도착일까요?</summary>
+          <p>평지에서 Y와 Z는 목표와 같고 X만 달라진다고 가정합니다. 태스크가 시간을 모두 썼을 때 검사하는 조건은 <code>DistSquared &lt; 50 × 50</code>입니다.</p>
+          <div class="split">
+            <div class="note-block"><b>150 cm에서 정지</b><p>남은 거리는 50 cm입니다. 2,500은 기준과 같으므로 <strong>시간 만료</strong> 분기로 갑니다.</p></div>
+            <div class="note-block"><b>151 cm에서 정지</b><p>남은 거리는 49 cm입니다. 2,401은 기준보다 작으므로 <strong>시간 만료 및 목표 도착</strong> 분기로 갑니다.</p></div>
+          </div>
+          <p>두 경우의 차이는 1 cm입니다. 목표 도착 이벤트를 받아도 실제로 200 cm 전부 이동했다고 가정하지 마세요.</p>
+        </details>
+      </section>
+
+      <section class="section" id="gas-network" data-search data-title="GAS Local Predicted 돌진 베기와 서버 타격 판정" data-keywords="Local Predicted Gameplay Ability System GAS GA_LungeSlash Commit Ability Play Montage and Wait Wait Gameplay Event AnimNotify Gameplay Effect Sweep HasAuthority CMC 서버 소유자 관찰자">
+        <h2>GAS 돌진 베기에서 예측과 서버 판정 연결하기</h2>
+        <p><code>GA_LungeSlash</code>의 실행 정책을 <strong>Local Predicted</strong>로 두고, <code>Commit Ability</code>에 성공하면 타격 이벤트를 기다린 뒤 몽타주를 재생합니다. 코드를 이동 원천으로 쓸 때는 0.25초 이동 태스크도 같은 어빌리티에서 시작합니다.</p>
+        <pre><code>GA_LungeSlash 활성화 → Commit Ability
+  → Wait Gameplay Event 등록 (Event.Attack.Hit, 한 번만 수신)
+  → Play Montage and Wait
+  → 코드 이동 방식이면 Move to Force 태스크도 시작
+
+타격 프레임의 AnimNotify
+  → 공격자의 Ability System Component에 Event.Attack.Hit 전달
+  → 서버 권한 분기 (HasAuthority)
+  → 서버 캐릭터의 현재 위치에서 전방 Sweep
+  → 맞은 대상에게 피해 Gameplay Effect 적용</code></pre>
+        <ol class="flow root-flow" aria-label="돌진 베기를 보는 세 네트워크 역할">
+          <li class="flow-node owner"><b>소유 클라이언트</b><span>입력에 반응해 어빌리티, 몽타주, 이동을 로컬에서 예측합니다.</span></li>
+          <li class="flow-node server"><b>서버</b><span>발동을 검증하고 이동을 계산합니다. 자신의 타격 이벤트와 위치로 명중·피해를 확정합니다.</span></li>
+          <li class="flow-node observer"><b>다른 클라이언트</b><span>Ability System Component의 복제된 몽타주 상태와 CMC의 이동 상태를 받아 표시합니다.</span></li>
+        </ol>
+        <p><code>Send Gameplay Event to Actor</code>는 호출한 머신의 Ability System Component에 이벤트를 보냅니다. 이 구성에서는 서버의 몽타주도 자기 타격 이벤트를 발생시킵니다. 몽타주와 이동이 끝나면 어빌리티를 종료하고, 중단·취소 때도 활성 태스크와 몽타주를 정리합니다. 예측 위치가 서버와 다르면 CMC의 이동 보정이 들어올 수 있습니다. <a href="gas.html#melee">GAS 공부 · 타격 이벤트와 서버 판정</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/understanding-networked-movement-in-the-character-movement-component-for-unreal-engine#replicatingspecialcasemovementwithrootmotion">Epic · 루트 모션 네트워크 보정</a></p>
+      </section>
+
+      <section class="section" id="practice" data-search data-title="돌진 공격 실습 · 평지·충돌·멀티플레이" data-keywords="실습 벽 장애물 Dedicated Server 전용 서버 2클라이언트 show collision 취소 확인">
+        <h2>실습에서 확인할 것</h2>
+        <ol class="steps">
+          <li><b>평지에서 두 방식으로 타격</b><p>애니메이션 루트 모션으로 움직인 거리와, 같은 자세를 제자리 몽타주로 재생하면서 코드로 목표를 정했을 때의 거리를 비교합니다. <code>show collision</code>으로 캡슐 움직임을 확인합니다.</p></li>
+          <li><b>돌진 경로에 벽을 배치</b><p>피해 판정 시점의 서버 캡슐 위치와 목표 위치를 각각 확인합니다. 200cm 목표가 충돌로 짧아지는 경우를 비교합니다.</p></li>
+          <li><b>전용 서버와 클라이언트 두 개로 실행</b><p>소유자에겐 돌진이 즉시 시작되는지, 관찰자는 몽타주와 이동을 받는지 확인합니다. 서버에서 피해가 한 번만 적용되는지와 중단·취소 후 이동이 정리되는지도 봅니다.</p></li>
+        </ol>
+      </section>
+
+      <section class="section" id="sources" data-search data-title="Root Motion과 GAS 공식 문서와 UE 5.9 엔진 소스" data-keywords="AnimMontage CharacterMovementComponent AbilityTask ApplyRootMotionMoveToForce RootMotionSource">
+        <h2>공식 문서와 엔진 소스</h2>
+        <ul class="source-list">
+          <li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/root-motion-in-unreal-engine">Epic · Root Motion</a><small>루트 본, Animation Sequence 설정과 Root Motion Mode.</small></li>
+          <li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/gameplay-ability-tasks-in-unreal-engine">Epic · Gameplay Ability Tasks</a><small>Ability Task의 실행·콜백·종료.</small></li>
+          <li><span>CharacterMovementComponent.cpp</span><small>2970줄부터 월드 변환과 이동 속도 적용, ApplyRootMotionToVelocity에서 루트 모션 우선순위 확인 (4528줄).</small></li>
+          <li><span>AbilityTask_ApplyRootMotionMoveToForce.cpp</span><small>SharedInitAndApply에서 Source 등록 (46줄), TickTask에서 시간 종료와 목표 거리 검사 (89줄).</small></li>
+          <li><span>AbilitySystemComponent_Abilities.cpp</span><small>3087줄부터 몽타주 복제 상태 기록, OnRep_ReplicatedAnimMontage에서 수신 상태 처리 (3280줄).</small></li>
+        </ul>
+        <p class="section-intro">로컬 엔진 소스의 줄 번호는 UE 5.9.0 CL 61469031 기준입니다. 시퀀스 이름, 200cm 목표, 0.25초 이동은 실습용 예시입니다.</p>
+      </section>
+      <footer class="footer"><a href="character-movement.html#animation-root-motion">CMC 공부</a> · <a href="gas.html#melee">GAS 공부</a> · <a href="index.html">UE 학습 노트 목록</a></footer>
+    </main>
+  </div>
+</body>
+</html>

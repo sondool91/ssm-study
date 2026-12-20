@@ -1,0 +1,58 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Unreal Engine 최적화 공부. 캐릭터와 월드로 나눠 애니메이션과 숲 렌더링 비용을 측정하고 개선합니다.">
+  <title>최적화 · UE 학습 노트</title>
+  <link rel="stylesheet" href="assets/study.css">
+  <script defer src="assets/catalog.js"></script>
+  <script defer src="assets/study.js"></script>
+  <style>
+    .catalog-main { word-break: keep-all; overflow-wrap: anywhere; }
+    .doc-card:only-child { grid-column: 1 / -1; }
+    .doc-card:only-child .doc-links { padding-top: 16px; border-top: 1px solid var(--line); }
+    .doc-card:only-child .doc-links a { font-weight: 600; }
+    .hero h1 { margin-bottom: 12px; }
+    .catalog-main .lead { margin-bottom: 0; }
+    .catalog-grid:empty { display: none; }
+    .catalog-main nav { font-size: .92rem; margin-bottom: 8px; }
+    .catalog-main .terms-grid { margin: 20px 0; }
+  </style>
+</head>
+<body data-page="catalog" data-catalog-path="optimization.html">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="index.html"><span>UE</span> STUDY NOTES</a>
+    <div class="search-wrap"><label class="sr-only" for="catalog-search">최적화 문서 검색</label><input id="catalog-search" type="search" placeholder="최적화 검색 · 캐릭터, 월드, URO, HISM…" autocomplete="off"></div>
+    <div class="top-actions"><button type="button" data-theme-toggle>화면 테마</button></div>
+  </div></header>
+  <main class="catalog-main" id="main">
+    <nav aria-label="상위 문서"><a href="../index.html">공부 노트 홈</a>　/　<a href="index.html">언리얼</a></nav>
+    <header class="hero">
+      <div class="eyebrow">UNREAL ENGINE / PERFORMANCE</div>
+      <h1>최적화</h1>
+      <p class="lead">병사 30명이 모였을 때는 <a href="optimization-character.html">캐릭터 최적화</a>에서, 나무 1,000그루가 있는 숲에서는 <a href="optimization-world.html">월드 최적화</a>에서 시작하세요. 같은 장면에서 조건을 하나씩 바꾸며 프레임 시간을 비교합니다.</p>
+    </header>
+    <p class="catalog-count" id="catalog-count" aria-live="polite"></p>
+    <div class="catalog-grid" id="catalog-grid"></div>
+    <p id="catalog-empty" hidden>일치하는 문서가 없습니다. 다른 키워드로 검색해 보세요.</p>
+    <noscript><p><a href="optimization-character.html">최적화-캐릭터</a> · <a href="optimization-world.html">최적화-월드</a></p></noscript>
+    <h2>어디부터 측정할까?</h2>
+    <p><code>stat unit</code>으로 프레임 시간과 Game, Draw, GPU 시간을 비교합니다. 여러 작업이 겹쳐 실행되므로 세 값을 더하면 프레임 시간이 과대평가됩니다.</p>
+    <div class="terms-grid">
+      <section class="term">
+        <h3>Game이 길어졌다면</h3>
+        <p>같은 카메라에서 인원만 바꿔 봅니다. 애니메이션, 이동, 인공지능 중 어떤 작업이 늘었는지, 게임 스레드가 다른 작업을 기다리는지도 살펴봅니다.</p>
+        <p><a href="optimization-character.html#measure">병사 30명으로 애니메이션 비교하기</a></p>
+      </section>
+      <section class="term">
+        <h3>Draw나 GPU가 길어졌다면</h3>
+        <p>같은 위치에 나무를 놓고 인스턴싱 방식이나 그림자 설정을 하나씩 바꿉니다. 렌더 스레드의 제출 비용과 그래픽 처리 장치의 패스별 시간을 나눠 봅니다.</p>
+        <p><a href="optimization-world.html#forest">숲 1,000그루로 ISM과 HISM 비교하기</a></p>
+      </section>
+    </div>
+    <footer class="footer"><a href="rendering-workshop.html#timing">렌더링 실습실에서 프레임 시간 읽기</a>　·　<a href="../index.html">공부 노트 홈</a></footer>
+  </main>
+</body>
+</html>

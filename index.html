@@ -1,0 +1,57 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>공부 노트 · 렌더링, 언리얼, 면접, AI</title>
+  <link rel="stylesheet" href="UE/assets/study.css">
+  <link rel="stylesheet" href="library.css">
+  <script src="UE/assets/catalog.js"></script>
+  <script src="AI/assets/catalog.js"></script>
+  <script>window.aiNotes = window.AI_STUDY_CATALOG;</script>
+  <script src="면접 질문/assets/catalog.js"></script>
+  <script defer src="library.js"></script>
+</head>
+<body>
+<a href="#main" class="skip-link">본문으로 이동</a>
+<header><div class="wrap mast">
+  <strong><span aria-hidden="true">▥</span> 공부 노트</strong>
+  <nav aria-label="분야별 목록"><a href="UE/index.html">언리얼</a><a href="면접 질문/index.html">면접 질문</a><a href="AI/index.html">AI</a></nav>
+  <button type="button" id="theme">어두운 화면</button>
+</div></header>
+<main class="wrap" id="main">
+  <section id="latest-study" class="feature" aria-labelledby="latest-title" hidden>
+    <div class="feature-meta">
+      <span class="kicker" id="latest-subject"></span>
+      <span class="feature-date"><span id="latest-status"></span> · <time id="latest-date"></time></span>
+    </div>
+    <h1><a id="latest-title"></a></h1>
+    <p id="latest-summary"></p>
+    <p id="latest-source" class="feature-source" hidden></p>
+  </section>
+  <section aria-labelledby="route-title" class="route">
+    <h2 id="route-title">렌더링 면접 연습 순서</h2>
+    <ol>
+      <li><a href="UE/rendering-workshop.html#timing">50.34 ms가 나온 이유</a><span>측정과 가설 구분</span></li>
+      <li><a href="UE/rendering-workshop.html#shadow">멀리 있는 풀의 그림자</a><span>성능과 화질 비교</span></li>
+      <li><a href="UE/cpp-standards.html#culling-layout">컬링에 필요한 데이터</a><span>C++ 메모리 배치</span></li>
+      <li><a href="UE/rendering-workshop.html#commands">명령 기록부터 GPU까지</a><span>두 패스와 동기화</span></li>
+      <li><a href="면접 질문/lessons/0001-lionheart.html">60초로 답하기</a><span>모의 답변과 검증 계획</span></li>
+    </ol>
+  </section>
+  <section id="library" aria-labelledby="library-title">
+    <div class="find">
+      <h2 id="library-title">전체 공부 자료</h2>
+      <input type="search" autocomplete="off" id="query" placeholder="제목이나 키워드 검색 · TBN, VSM, RAG…" aria-label="공부 자료 통합 검색">
+    </div>
+    <div class="filters" role="group" aria-label="과목 선택">
+      <button aria-pressed="true">전체</button><button aria-pressed="false">언리얼</button><button aria-pressed="false">면접 질문</button><button aria-pressed="false">AI</button>
+      <output aria-live="polite" id="count"></output>
+    </div>
+    <div id="results"></div>
+    <noscript>위의 언리얼, 면접 질문, AI 목록에서 공부할 문서를 선택하세요.</noscript>
+  </section>
+</main>
+<footer class="wrap footer">개인 학습 자료 &nbsp; / &nbsp; 실습은 오프라인에서도 동작합니다. 외부 출처를 열 때만 인터넷이 필요합니다.</footer>
+</body>
+</html>

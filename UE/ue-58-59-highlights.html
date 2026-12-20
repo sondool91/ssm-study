@@ -1,0 +1,208 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Unreal Engine 5.8·5.9 정식 출시와 5.9 Preview 2 당시의 주요 변화. 렌더링, 애니메이션, 월드 제작, 네트워크, AI 도구와 Web 지원 요약.">
+  <title>UE 5.8 · 5.9 핵심 변화 · UE 학습 노트</title>
+  <link rel="stylesheet" href="assets/study.css">
+  <script defer src="assets/study.js"></script>
+  <style>
+    .feature-source{display:inline-block;font-size:.85rem;margin-top:5px}
+    .release-label{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+    .release-summary th:first-child{width:18%}
+    .release-summary td{min-width:215px}
+    .reading-order td:first-child{min-width:115px;font-weight:650}
+    .reading-order td:nth-child(2){min-width:220px}
+    .release-note{font-size:.9rem;color:var(--muted)}
+    @media print{.feature-source{font-size:8pt}.release-summary td{min-width:0}}
+  </style>
+</head>
+<body data-page="releases">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="index.html"><span>UE</span> STUDY NOTES</a>
+    <div class="search-wrap"><label class="sr-only" for="article-search">문서 내 기능 검색</label><input id="article-search" type="search" placeholder="기능 검색 · Lumen Lite, Nanite, Iris…" autocomplete="off" aria-controls="search-results" aria-expanded="false"><div id="search-results" class="search-results" hidden></div></div>
+    <div class="top-actions"><button type="button" data-theme-toggle aria-label="어두운 화면으로 전환">화면 테마</button><button type="button" id="print-button">인쇄</button></div>
+  </div></header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="문서 목차">
+      <div class="sidebar-label">RELEASE HIGHLIGHTS</div>
+      <nav aria-label="페이지 내 이동">
+        <a href="#overview">한눈에 비교</a>
+        <a href="#ue58">5.8 주요 변화</a>
+        <a href="#release-59">5.9 정식 출시</a>
+        <a href="#ue59">Preview 2 기록</a>
+        <a href="#study-order">공부 우선순위</a>
+        <a href="#sources">기준과 공식 출처</a>
+      </nav>
+      <div class="side-note">핵심 기능을 빠르게 훑는 요약입니다. 각 항목의 공식 링크에서 상세 설정을 확인할 수 있습니다.<p><a href="index.html">← 전체 학습 문서</a></p></div>
+    </aside>
+    <main class="article" id="main">
+      <div class="hero">
+        <div class="eyebrow">UNREAL ENGINE / WHAT CHANGED</div>
+        <h1>UE 5.8 · 5.9<br>핵심 변화만 빠르게</h1>
+        <p class="lead">5.8에서 달라진 렌더링과 제작 도구를 살펴보고, 5.9 정식 버전에서 무엇을 실험할 수 있는지 알아봅니다. 각 기능의 지원 단계도 함께 확인하세요.</p>
+        <div class="meta"><span class="badge">5.8 정식</span><span class="badge">5.9 정식</span><span>출시 정보 확인 · 2026-12-16</span><span>Epic 공식 자료 기준</span></div>
+      </div>
+
+      <section class="section" id="overview" data-search data-title="5.8과 5.9 정식 버전 한눈에 비교" data-keywords="버전 출시 정식 Experimental Beta Production Ready">
+        <h2>5.8과 5.9의 출시 시점과 주요 변화</h2>
+        <div class="table-wrap"><table class="release-summary">
+          <caption class="sr-only">Unreal Engine 5.8과 5.9 정식 버전 비교</caption>
+          <thead><tr><th scope="col">구분</th><th scope="col">UE 5.8</th><th scope="col">UE 5.9</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">자료 기준</th><td><a href="https://www.unrealengine.com/news/unreal-engine-5-8-is-now-available">2026-06-23 정식 출시 소개</a></td><td><a href="https://forums.unrealengine.com/t/unreal-engine-5-9-released/2880274">2026-12-10 정식 출시 발표</a></td></tr>
+            <tr><th scope="row">읽을 방향</th><td>가벼운 조명, 자유로운 지형, 애니메이션 제작, 주요 기능의 정식 지원 전환.</td><td>Nanite 컬링 개선, Gaussian Splats, 에디터 자동화와 AI, 브라우저 타깃.</td></tr>
+          </tbody>
+        </table></div>
+        <p class="release-note"><b>표기 읽는 법:</b> 신규 = 새 기능, 개선 = 기존 기능 확장, 정식 지원 전환 = Production Ready로 승격. Experimental은 실험 단계, Beta는 정식 지원 전 검증 단계입니다. 단계 표기가 없는 항목을 정식 지원으로 단정하지 않습니다.</p>
+      </section>
+
+      <section class="section" id="ue58" data-search data-title="UE 5.8 주요 변화" data-keywords="Lumen MegaLights 지형 애니메이션 네트워크 MCP">
+        <h2>5.8 · 제작 범위를 넓히고, 기존 기능을 성숙하게</h2>
+        <div class="terms-grid">
+          <article class="term" id="lumen-lite" data-search data-title="Lumen Lite · 가벼운 간접광" data-keywords="GI Irradiance Field Gather 조명 성능 루멘">
+            <div class="release-label"><span class="badge">신규 모드</span><span class="badge">렌더링</span></div>
+            <h3>Lumen Lite · 간접광의 GPU 비용 절감</h3>
+            <p>프로브의 조명 정보를 보간하는 Irradiance Field Gather를 사용합니다. 낮은 비용 대신 간접광 품질을 절충하며, Switch 2·중저사양 PC를 겨냥합니다.</p>
+            <a class="feature-source" href="https://dev.epicgames.com/documentation/unreal-engine/lumen-performance-guide-for-unreal-engine">공식 성능 가이드 →</a>
+          </article>
+          <article class="term" id="megalights" data-search data-title="MegaLights · 정식 지원 전환" data-keywords="조명 동적 그림자 area light 라이팅">
+            <div class="release-label"><span class="badge">정식 지원 전환</span><span class="badge">렌더링</span></div>
+            <h3>MegaLights · 많은 동적 조명과 그림자</h3>
+            <p>다수의 그림자 있는 Area Light를 다루는 기능이 Production Ready로 전환됐습니다. 노이즈·성능과 디버깅 도구도 개선됐습니다.</p>
+            <a class="feature-source" href="https://www.unrealengine.com/news/unreal-engine-5-8-is-now-available">5.8 공식 소개 →</a>
+          </article>
+          <article class="term" id="world-tools" data-search data-title="Mesh Terrain · PCG · PVE 월드 제작" data-keywords="지형 동굴 절벽 절차 생성 식생 Procedural Vegetation Editor">
+            <div class="release-label"><span class="badge">Mesh Terrain 신규 · Experimental</span><span class="badge">PCG·PVE 개선</span></div>
+            <h3>Mesh Terrain + PCG·PVE · 월드 제작</h3>
+            <p>Mesh Terrain은 3D 메쉬 지형으로 동굴·돌출 절벽을 만듭니다. PCG는 절차 생성 결과 위의 수동 편집을 지원하고, PVE는 Nanite용 식생 제작을 확장합니다.</p>
+            <p class="pitfall">Mesh Terrain과 PVE는 Experimental입니다.</p>
+            <a class="feature-source" href="https://dev.epicgames.com/documentation/unreal-engine/mesh-terrain-in-unreal-engine">Mesh Terrain 공식 문서 →</a> · <a class="feature-source" href="https://www.unrealengine.com/news/unreal-engine-5-8-is-now-available">PCG·PVE 소개 →</a> · <a href="open-world.html">오픈월드 만들기 학습 노트</a>
+          </article>
+          <article class="term" id="rig58" data-search data-title="Control Rig Dynamics · Physics · 리타기팅" data-keywords="애니메이션 보조 동작 물리 레그돌 리그 IK Retarget Override Sets">
+            <div class="release-label"><span class="badge">Dynamics 신규</span><span class="badge">Physics → Beta</span></div>
+            <h3>Control Rig · 물리와 보조 동작</h3>
+            <p>Dynamics는 런타임용 입자 솔버입니다. Physics는 모듈화·기존 애니메이션 위 물리 합성이 개선됐습니다. 발 정의와 Retarget Override Sets도 캐릭터 간 동작 이전을 돕습니다.</p>
+            <a class="feature-source" href="https://www.unrealengine.com/news/unreal-engine-5-8-is-now-available">애니메이션 공식 소개 →</a>
+          </article>
+          <article class="term" id="iris" data-search data-title="Iris · 네트워크 복제 정식 지원 전환" data-keywords="서버 클라이언트 멀티플레이 Replication GAS">
+            <div class="release-label"><span class="badge">정식 지원 전환</span><span class="badge">네트워크</span></div>
+            <h3>Iris · 복제 시스템의 성숙도 향상</h3>
+            <p>Iris가 5.8에서 Production Ready로 전환됐습니다. 멀티플레이 학습에서는 GA 실행 정책과 별도로, 상태를 전달하는 복제 계층의 주제로 보면 좋습니다.</p>
+            <a class="feature-source" href="https://www.unrealengine.com/news/state-of-unreal-2026-top-news-from-the-show">정식 지원 전환 공식 발표 →</a>
+          </article>
+          <article class="term" id="pipeline58" data-search data-title="셰이더 컴파일 · PSO · Dataflow와 Chaos Cloth" data-keywords="컴파일 성능 중복 제거 프리캐싱 옷 의상 물리">
+            <div class="release-label"><span class="badge">개선</span><span class="badge">제작 효율</span></div>
+            <h3>셰이더·PSO · 반복 작업 비용 줄이기</h3>
+            <p>셰이더 컴파일의 중복 작업과 PSO 사전 캐싱·분석이 개선됐습니다. Dataflow·Chaos Cloth도 정식 지원 단계로 올라가 물리·의상 제작 기반이 성숙해졌습니다.</p>
+            <a class="feature-source" href="https://www.unrealengine.com/news/state-of-unreal-2026-top-news-from-the-show">셰이더·PSO 공식 발표 →</a> · <a class="feature-source" href="https://www.unrealengine.com/news/unreal-engine-5-8-is-now-available">Dataflow·Cloth 소개 →</a>
+          </article>
+          <article class="term full" id="mcp58" data-search data-title="Unreal MCP · AI와 에디터 연결 시작" data-keywords="Model Context Protocol AI 자동화 Claude Gemini">
+            <div class="release-label"><span class="badge">신규 · Experimental</span><span class="badge">에디터 자동화</span></div>
+            <h3>Unreal MCP · 외부 AI가 에디터 도구를 사용</h3>
+            <p>5.8에서 공식 MCP 플러그인이 등장했습니다. AI 모델을 프로젝트에 연결해 에디터 작업을 수행하게 하는 기반이며, 5.9에서 도구와 연결 방식이 더 확장됩니다.</p>
+            <a class="feature-source" href="https://www.unrealengine.com/news/state-of-unreal-2026-top-news-from-the-show">MCP 공식 발표 →</a>
+          </article>
+        </div>
+        <p class="release-note">함께 기억할 기능: <b>Toon Shader</b>는 Substrate 기반의 Experimental 스타일라이즈드 셰이더, <b>MetaHuman Collections</b>는 Experimental 군중 제작 기능입니다. <a href="https://www.unrealengine.com/news/unreal-engine-5-8-is-now-available">5.8 소개에서 더 보기</a></p>
+      </section>
+
+      <section class="section" id="release-59" data-search data-title="5.9 정식 출시 · Nanite 컬링과 실험 단계 기능" data-keywords="Rendering Gaussian Splats Nanite Culling Mass Characters Web Experimental">
+        <h2>5.9 정식 출시 · 무엇을 비교해 볼까?</h2>
+        <p>Epic은 2026년 12월 10일에 5.9를 정식 출시했습니다. 엔진이 정식 출시돼도 기능마다 지원 단계가 다릅니다. <a href="https://forums.unrealengine.com/t/unreal-engine-5-9-released/2880274">출시 발표</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes">5.9 릴리스 노트</a></p>
+        <h3>기존 장면에서 확인할 변화 · Nanite 컬링</h3>
+        <p>Nanite가 그릴 후보를 고를 때 단순한 작업과 복잡한 작업을 서로 다른 셰이더로 나눠 처리하고, 후보 클러스터를 연속된 범위로 압축해 저장합니다. 큰 장면에서 컬링 비용을 낮추기 위한 변경입니다.</p>
+        <p><strong>비교 실습</strong> 같은 콘텐츠를 각 버전의 복사본에서 열고 카메라 경로, 해상도, 그래픽 설정을 맞춥니다. <a href="nanite-lumen.html#nanite">Nanite</a>가 켜졌는지 확인한 뒤 셰이더 준비가 끝난 같은 구간에서 <a href="rendering-programmer.html#capture">GPU 캡처</a>를 비교하세요. 컬링 시간이 줄어도 조명이 더 큰 비용을 차지하면 전체 프레임의 변화는 작을 수 있습니다.</p>
+        <h3>실험 단계로 소개된 기능</h3>
+        <ul class="plain-list">
+          <li><strong>Gaussian Splats</strong>는 외부에서 제작한 PLY·SPZ 형식의 데이터를 가져와 장면에 배치합니다.</li>
+          <li><a href="mass-characters.html#handoff">Mass Characters</a>는 캐릭터의 경량 표현과 실제 Pawn 사이의 전환을 지원합니다.</li>
+          <li><strong>Web Platform</strong>은 브라우저를 새 실행 대상으로 제공합니다. 적용할 프로젝트의 플랫폼 요구 사항과 렌더링 제약을 먼저 확인하세요.</li>
+        </ul>
+      </section>
+
+      <section class="section" id="ue59" data-search data-title="UE 5.9 Preview 2 주요 변화" data-keywords="Nanite AVBOIT Wind UAF MCP Canvas Web">
+        <h2>5.9 Preview 2 당시의 기록</h2>
+        <p class="section-intro">아래는 2026년 11월 20일에 기록한 Preview 2 기준 설명입니다. 실제 적용 전에는 <a href="#release-59">정식 출시 정보</a>와 현재 사용하는 엔진 버전의 지원 범위를 확인하세요.</p>
+        <div class="terms-grid">
+          <article class="term" id="nanite59" data-search data-title="Nanite 컬링 개선" data-keywords="Culling 나나이트 가시성 스키닝 WPO 성능">
+            <div class="release-label"><span class="badge">개선</span><span class="badge">렌더링</span></div>
+            <h3>Nanite 컬링 · 보이는 지오메트리 선별 개선</h3>
+            <p>정적 메쉬와 스키닝·Spline·WPO 메쉬의 처리를 나누고, 계층을 여러 단계씩 검사합니다. 별도 콘텐츠 수정 없이 적용되는 개선입니다.</p>
+            <a class="feature-source" href="https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes">5.9 Rendering &amp; Lighting →</a>
+          </article>
+          <article class="term" id="avboit" data-search data-title="AVBOIT · 반투명 렌더링" data-keywords="AVBOIT OIT 유리 연기 파티클 투명 정렬 겹침">
+            <div class="release-label"><span class="badge">주요 변화 · Experimental</span><span class="badge">렌더링</span></div>
+            <h3>AVBOIT · 투명체의 겹침 오류 완화</h3>
+            <p>깊이별 투과율을 이용해 유리·연기·파티클을 합성합니다. 그리는 순서 때문에 앞뒤가 튀는 문제를 줄입니다.</p>
+            <p class="pitfall">SM6 데스크톱용입니다. 굴절·왜곡은 지원하지 않으며, MSAA에서는 꺼집니다.</p>
+            <a class="feature-source" href="https://dev.epicgames.com/documentation/unreal-engine/adaptive-voxelbased-order-independent-transparency-in-unreal-engine">AVBOIT 공식 문서 →</a>
+          </article>
+          <article class="term" id="wind59" data-search data-title="Dynamic Wind · Nanite 식생 바람" data-keywords="Foliage 나나이트 나무 풀 식생 바람 상호작용 GPU 본">
+            <div class="release-label"><span class="badge">주요 변화 · Experimental</span><span class="badge">식생</span></div>
+            <h3>Dynamic Wind · 바람과 주변 힘에 반응하는 식물</h3>
+            <p>식물의 본을 GPU에서 시뮬레이션합니다. 평소에는 공유 시뮬레이션을 쓰고, 폭발·캐릭터 접촉 같은 국소 힘이 닿으면 개별 반응으로 전환합니다.</p>
+            <p class="pitfall">Nanite Foliage·SM6와 대응하는 스켈레탈 식생 구성이 필요합니다.</p>
+            <a class="feature-source" href="https://dev.epicgames.com/documentation/unreal-engine/dynamic-wind-for-nanite-foliage-in-unreal-engine">Dynamic Wind 공식 문서 →</a>
+          </article>
+          <article class="term" id="animation59" data-search data-title="IK Retargeter · UAF 애니메이션 확장" data-keywords="Unreal Animation Framework 리타기팅 Proximity IK Pelvis Volume Limb Twist Pose Search Chooser AnimGen">
+            <div class="release-label"><span class="badge">개선 + 새 연산</span><span class="badge">애니메이션</span></div>
+            <h3>IK Retargeter + UAF · 체형 차이와 동작 구성</h3>
+            <p>Proximity IK·Pelvis Volume·Limb Twist가 접촉·골반 위치·비틀림 보정을 돕습니다. UAF는 Notify·레이어·Pose Search·Chooser 연동과 AnimGen이 확장됐습니다.</p>
+            <a class="feature-source" href="https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes">5.9 Animation &amp; Rigging →</a>
+          </article>
+          <article class="term" id="mcp59" data-search data-title="Unreal MCP · Assistant · Python 에디터 자동화" data-keywords="AI Codex Claude Blueprint StateTree Dataflow 도구 스크립트">
+            <div class="release-label"><span class="badge">MCP 개선 · Experimental</span><span class="badge">Assistant 신규 · Experimental</span></div>
+            <h3>MCP + Assistant + Python · 에디터 안에서 작업</h3>
+            <p>MCP의 연결·도구가 확장되고, Assistant 패널에서 Codex 같은 에이전트를 연결합니다. Python·Blueprint로 그래프·Chooser·StateTree 등을 편집하는 API도 늘었습니다.</p>
+            <a class="feature-source" href="https://forums.unrealengine.com/t/preview-2-unreal-engine-5-9-preview/2852840">MCP·Assistant 공식 발표 →</a> · <a class="feature-source" href="https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes">정식 릴리스 노트 →</a>
+          </article>
+          <article class="term" id="canvas59" data-search data-title="Unreal Canvas · AI 콘텐츠 제작" data-keywords="이미지 영상 3D 메쉬 생성 프롬프트 레퍼런스 그래프">
+            <div class="release-label"><span class="badge">신규 · Experimental</span><span class="badge">콘텐츠 제작</span></div>
+            <h3>Unreal Canvas · 장면과 생성 도구를 연결</h3>
+            <p>프롬프트·참고 이미지·UE 장면으로 이미지·영상·메쉬를 생성하고 과정을 그래프로 관리합니다. 선택한 생성 서비스와 자신의 API 키를 연결하는 방식입니다.</p>
+            <a class="feature-source" href="https://forums.unrealengine.com/t/preview-2-unreal-engine-5-9-preview/2852840">Canvas 공식 발표 →</a>
+          </article>
+          <article class="term full" id="web59" data-search data-title="Web 타깃 · WebAssembly와 WebGPU" data-keywords="Wasm wasm64 emsdk 브라우저 HTML5 Blueprint only PWA 웹">
+            <div class="release-label"><span class="badge">신규 · Experimental</span><span class="badge">배포 플랫폼</span></div>
+            <h3>Web · 브라우저에서 UE 프로젝트 실행</h3>
+            <p>WebAssembly + WebGPU 기반 브라우저 타깃입니다. Preview 2는 <b>Blueprint 전용 프로젝트 패키징</b>·wasm64·PWA를 지원하며, 별도 Web 툴킷(emsdk)이 필요합니다.</p>
+            <p class="pitfall">Preview 1의 “C++ 프로젝트 필수” 안내와 달라진 부분입니다. 현재 프로젝트에 적용할 플랫폼·렌더러 제약은 정식 버전 문서에서 확인합니다.</p>
+            <a class="feature-source" href="https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes">5.9 Core Engine and Programming →</a>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="study-order" data-search data-title="관심 주제별 공부 우선순위" data-keywords="캐릭터 Locomotion 멀티플레이 GAS 루멘 나나이트 자동화 추천">
+        <h2>지금 관심사에 맞춰 보면</h2>
+        <p class="section-intro">아래는 캐릭터 움직임·렌더링·멀티플레이를 공부하는 흐름에 맞춘 학습 제안입니다.</p>
+        <div class="table-wrap"><table class="reading-order">
+          <caption class="sr-only">관심 주제별 학습 순서 제안</caption>
+          <thead><tr><th scope="col">관심사</th><th scope="col">먼저 볼 기능</th><th scope="col">작게 해 볼 실험</th></tr></thead>
+          <tbody>
+            <tr><td>캐릭터 움직임</td><td><a href="#rig58">Control Rig Dynamics</a> → <a href="#animation59">IK Retargeter·UAF</a></td><td>같은 동작을 체형이 다른 두 캐릭터에 적용해 접촉과 보조 동작을 비교.</td></tr>
+            <tr><td>렌더링</td><td><a href="#lumen-lite">Lumen Lite</a> → <a href="#megalights">MegaLights</a> → <a href="#nanite59">Nanite 컬링</a></td><td>같은 장면·해상도에서 GPU 비용과 화면 차이를 비교.</td></tr>
+            <tr><td>멀티플레이</td><td><a href="gas.html">GAS의 권한·예측</a> → <a href="#iris">Iris 복제</a></td><td>행동을 결정하는 흐름과 상태를 전달하는 흐름을 나누어 관찰.</td></tr>
+            <tr><td>반복 작업 자동화</td><td><a href="#mcp59">MCP·Assistant·Python</a></td><td>복사한 연습용 에셋에서 한 가지 속성 변경부터 재현.</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section class="section" id="sources">
+        <h2>기준과 공식 출처</h2>
+        <p class="section-intro">2026-11-20에 작성한 비교 자료에 2026-12-16 확인한 5.9 출시 정보를 추가했습니다. 세부 수정·버그 수정·버추얼 프로덕션 기능의 전체 목록은 각 공식 자료를 참고하세요.</p>
+        <ol class="source-list">
+          <li><a href="https://www.unrealengine.com/news/unreal-engine-5-8-is-now-available">Epic · Unreal Engine 5.8 is now available</a><small>5.8 출시 소개 · 2026-06-23. 신규 기능과 Beta·정식 지원 전환 확인.</small></li>
+          <li><a href="https://www.unrealengine.com/news/state-of-unreal-2026-top-news-from-the-show">Epic · State of Unreal 2026</a><small>Iris 정식 지원, 셰이더·PSO 개선, 5.8 MCP 도입 확인.</small></li>
+          <li><a href="https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes">Epic · Unreal Engine 5.9 Release Notes</a><small>정식 버전의 렌더링 변경과 기능별 지원 단계 확인.</small></li>
+          <li><a href="https://forums.unrealengine.com/t/preview-2-unreal-engine-5-9-preview/2852840">Epic · [Preview 2] Unreal Engine 5.9 Preview</a><small>Preview 성격과 MCP·Assistant·Canvas의 Experimental 상태 확인. Web 세부 사항은 갱신된 릴리스 노트를 우선.</small></li>
+        </ol>
+        <p class="release-note">Lumen Lite·AVBOIT·Dynamic Wind는 각 카드의 세부 문서도 함께 확인했습니다. <b>신규 기능 소개와 기존 기능의 성숙도 향상은 구분해서 읽으세요.</b></p>
+      </section>
+      <footer class="footer"><a href="index.html">← UE 학습 노트 목록</a> · 핵심 요약 / 로컬 저장 · 2026-11-20</footer>
+    </main>
+  </div>
+</body>
+</html>

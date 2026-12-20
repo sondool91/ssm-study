@@ -1,0 +1,411 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="프로그래머를 위한 AI 용어 30개. 한 줄 뜻과 개발 포인트, CLI·GUI를 포함한 보충 용어 13개.">
+  <title>용어집 · 프로그래머를 위한 AI 용어 30 | AI 학습 노트</title>
+  <link rel="stylesheet" href="assets/study.css">
+  <link rel="stylesheet" href="assets/glossary.css">
+  <script defer src="assets/study.js"></script>
+</head>
+<body data-page="article">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="index.html"><span>AI</span> STUDY NOTES</a>
+    <div class="search-wrap">
+      <label class="sr-only" for="article-search">용어·본문 검색</label>
+      <input id="article-search" type="search" placeholder="용어 검색 · 토큰, 에이전트, Embedding…" autocomplete="off" aria-controls="search-results" aria-expanded="false">
+      <div class="search-results" id="search-results" aria-label="용어·본문 검색 결과" hidden></div>
+    </div>
+    <div class="top-actions"><button type="button" data-theme-toggle>어두운 화면</button><button type="button" id="print-button" aria-label="용어집 인쇄 또는 PDF로 저장">인쇄</button></div>
+  </div></header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="문서 목차">
+      <div class="sidebar-label">AI GLOSSARY / DEV</div>
+      <nav>
+        <a href="#overview">먼저 잡을 구분</a>
+        <a href="#basics">01–05 · 기본 개념</a>
+        <a href="#training">06–10 · 모델과 학습</a>
+        <a href="#input">11–15 · 입력과 서비스</a>
+        <a href="#trust">16–20 · 신뢰와 제어</a>
+        <a href="#generation">21–25 · 확장과 실행</a>
+        <a href="#practice">26–30 · 활용과 제도</a>
+        <a href="#supplement">개발자 보충 용어</a>
+        <a href="#flows">학습·실행 흐름</a>
+        <a href="#rag-lab">RAG 실습 · 문서 버전</a>
+        <a href="#sources">출처·편집 안내</a>
+      </nav>
+      <p class="side-note">한 줄 뜻 → 개발할 때 연결할 개념 순서로 읽습니다.<br><br>참고 글의 30개 용어를 모두 포함했습니다. 모델·개발 도구 보충 용어 13개는 별도로 접어 두었습니다.</p>
+    </aside>
+    <main class="article" id="main">
+      <div class="hero">
+        <div class="eyebrow">GENERATIVE AI / PROGRAMMER'S REFERENCE</div>
+        <h1>용어집</h1>
+        <p class="lead">프로그래머를 위한 AI 용어 30개.<br>뜻은 짧게, 코드·데이터·실행 구조에 연결해서 정리했습니다.</p>
+        <div class="meta"><span>핵심 30개 + 보충 13개</span><span>용어 정리 · 2026-11-23</span><span>실습 보강 · 2026-12-16</span><span>참고 · <a href="https://www.gyopool.com/blog/generative-ai-glossary-30">교풀의 용어 30선</a></span></div>
+      </div>
+      <section class="section" id="overview" data-search data-title="먼저 잡을 구분 · 학습과 실행" data-keywords="요약 학습 DB 파라미터 컨텍스트 RAG 추론">
+        <h2>먼저 잡을 구분</h2>
+        <div class="callout"><strong>학습은 모델의 숫자를 바꾸는 과정이고, 일반적인 답변 생성은 그 숫자를 사용해 계산하는 과정입니다.</strong></div>
+        <ul class="plain-list compact-list">
+          <li><strong>파라미터:</strong> 학습된 모델 상태. <strong>컨텍스트:</strong> 이번 요청에 제공하는 입력. <strong>RAG:</strong> 검색 결과를 그 입력에 추가하는 구조.</li>
+          <li><strong>Inference:</strong> 모델 실행. <strong>Reasoning:</strong> 문제 해결을 위한 추론. 한국어로 모두 ‘추론’이라 부르므로 구분합니다.</li>
+          <li><strong>모델:</strong> 계산의 핵심. <strong>챗봇:</strong> 대화용 앱. <strong>에이전트:</strong> 모델이 도구와 다음 행동을 선택하는 실행 시스템.</li>
+        </ul>
+        <div class="quick-links"><a href="#token">토큰</a><a href="#context-window">컨텍스트 윈도</a><a href="#prompt">프롬프트</a><a href="#rag">RAG</a><a href="#rag-lab">검색 문서를 바꿔 보기</a></div>
+      </section>
+
+      <section class="section core-group" id="basics">
+        <h2>01–05 · 기본 개념</h2>
+        <div class="table-wrap"><table class="glossary-table">
+            <colgroup><col class="term-col"><col class="definition-col"><col></colgroup>
+            <thead><tr><th scope="col">용어</th><th scope="col">한 줄 뜻</th><th scope="col">개발자가 알아둘 점</th></tr></thead>
+            <tbody>
+              <tr class="glossary-entry" id="ai" data-search data-title="인공지능 · Artificial Intelligence · AI" data-keywords="Artificial Intelligence · AI ">
+                <th scope="row"><span class="term-number">01</span><a href="#ai">인공지능</a><span class="term-en">Artificial Intelligence · AI</span></th>
+                <td data-label="뜻" class="definition">지능이 필요한 인식·예측·생성·계획 등을 컴퓨터로 수행하는 기술 전반.</td>
+                <td data-label="개발 관점">규칙 기반 AI도 있습니다. AI 전체를 LLM과 같은 뜻으로 보지 않습니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="machine-learning" data-search data-title="머신러닝 · Machine Learning · ML" data-keywords="Machine Learning · ML ">
+                <th scope="row"><span class="term-number">02</span><a href="#machine-learning">머신러닝</a><span class="term-en">Machine Learning · ML</span></th>
+                <td data-label="뜻" class="definition">데이터의 패턴을 학습해 예측·판단하는 방법.</td>
+                <td data-label="개발 관점">규칙을 직접 작성하는 대신, 데이터로 모델을 학습해 새 입력에 적용합니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="deep-learning" data-search data-title="딥러닝 · Deep Learning · DL" data-keywords="Deep Learning · DL ">
+                <th scope="row"><span class="term-number">03</span><a href="#deep-learning">딥러닝</a><span class="term-en">Deep Learning · DL</span></th>
+                <td data-label="뜻" class="definition">여러 층의 신경망을 사용하는 머신러닝 방법.</td>
+                <td data-label="개발 관점">행렬·비선형 계산을 여러 층에 걸쳐 수행하며 파라미터를 학습합니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="generative-ai" data-search data-title="생성형 AI · Generative AI" data-keywords="Generative AI ">
+                <th scope="row"><span class="term-number">04</span><a href="#generative-ai">생성형 AI</a><span class="term-en">Generative AI</span></th>
+                <td data-label="뜻" class="definition">학습한 패턴을 바탕으로 텍스트·이미지·소리 등을 생성하는 AI.</td>
+                <td data-label="개발 관점">분류·예측과 달리 새 결과물을 출력합니다. 결과의 정확성은 별도로 검증합니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="llm" data-search data-title="LLM · Large Language Model" data-keywords="Large Language Model ">
+                <th scope="row"><span class="term-number">05</span><a href="#llm">LLM</a><span class="term-en">Large Language Model</span></th>
+                <td data-label="뜻" class="definition">많은 언어 데이터로 학습한 대규모 언어 모델.</td>
+                <td data-label="개발 관점">일반적인 생성형 LLM은 문맥에 이어질 토큰을 반복 생성합니다.</td>
+              </tr>
+            </tbody>
+          </table></div>
+      </section>
+
+      <section class="section core-group" id="training">
+        <h2>06–10 · 모델과 학습</h2>
+        <div class="table-wrap"><table class="glossary-table">
+            <colgroup><col class="term-col"><col class="definition-col"><col></colgroup>
+            <thead><tr><th scope="col">용어</th><th scope="col">한 줄 뜻</th><th scope="col">개발자가 알아둘 점</th></tr></thead>
+            <tbody>
+              <tr class="glossary-entry" id="parameter" data-search data-title="파라미터 · Parameter" data-keywords="Parameter ">
+                <th scope="row"><span class="term-number">06</span><a href="#parameter">파라미터</a><span class="term-en">Parameter</span></th>
+                <td data-label="뜻" class="definition">학습 과정에서 조정되는 모델 내부의 숫자.</td>
+                <td data-label="개발 관점">7B는 약 70억 개. API의 temperature 같은 요청 옵션과 다른 뜻입니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="pretraining" data-search data-title="사전학습 · Pretraining" data-keywords="Pretraining 프리트레이닝 pre-training">
+                <th scope="row"><span class="term-number">07</span><a href="#pretraining">사전학습</a><span class="term-en">Pretraining</span></th>
+                <td data-label="뜻" class="definition">대규모 자료로 모델의 기본 능력을 학습하는 단계.</td>
+                <td data-label="개발 관점">모델 파라미터를 만듭니다. 원문을 조회할 DB 구축과는 다른 작업입니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="fine-tuning" data-search data-title="파인튜닝 · Fine-tuning · 미세조정" data-keywords="Fine-tuning · 미세조정 finetuning">
+                <th scope="row"><span class="term-number">08</span><a href="#fine-tuning">파인튜닝</a><span class="term-en">Fine-tuning · 미세조정</span></th>
+                <td data-label="뜻" class="definition">기존 모델을 추가 데이터로 목적에 맞게 학습하는 과정.</td>
+                <td data-label="개발 관점">전체·일부 파라미터나 추가 모듈을 조정합니다. 문서 첨부는 파인튜닝이 아닙니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="token" data-search data-title="토큰 · Token" data-keywords="Token ">
+                <th scope="row"><span class="term-number">09</span><a href="#token">토큰</a><span class="term-en">Token</span></th>
+                <td data-label="뜻" class="definition">텍스트를 읽고 생성할 때 사용하는 처리 단위.</td>
+                <td data-label="개발 관점">글자·단어 수와 다릅니다. 문서 길이와 생성량은 토크나이저로 계산합니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="context-window" data-search data-title="컨텍스트 윈도 · Context Window" data-keywords="Context Window 컨텍스트 윈도우">
+                <th scope="row"><span class="term-number">10</span><a href="#context-window">컨텍스트 윈도</a><span class="term-en">Context Window</span></th>
+                <td data-label="뜻" class="definition">한 요청에서 모델이 처리할 수 있는 토큰 범위·한도.</td>
+                <td data-label="개발 관점">지시·대화·코드·검색 자료도 용량을 씁니다. 입력·출력 산정 규칙은 모델별로 확인합니다.</td>
+              </tr>
+            </tbody>
+          </table></div>
+      </section>
+
+      <section class="section core-group" id="input">
+        <h2>11–15 · 입력과 서비스</h2>
+        <div class="table-wrap"><table class="glossary-table">
+            <colgroup><col class="term-col"><col class="definition-col"><col></colgroup>
+            <thead><tr><th scope="col">용어</th><th scope="col">한 줄 뜻</th><th scope="col">개발자가 알아둘 점</th></tr></thead>
+            <tbody>
+              <tr class="glossary-entry" id="prompt" data-search data-title="프롬프트 · Prompt" data-keywords="Prompt ">
+                <th scope="row"><span class="term-number">11</span><a href="#prompt">프롬프트</a><span class="term-en">Prompt</span></th>
+                <td data-label="뜻" class="definition">모델에 제공하는 질문·지시·예시·참고 자료 등의 입력.</td>
+                <td data-label="개발 관점">함수의 입력 계약처럼 목표·제약·출력 형식·필요한 데이터를 명확히 줍니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="prompt-engineering" data-search data-title="프롬프트 엔지니어링 · Prompt Engineering" data-keywords="Prompt Engineering ">
+                <th scope="row"><span class="term-number">12</span><a href="#prompt-engineering">프롬프트 엔지니어링</a><span class="term-en">Prompt Engineering</span></th>
+                <td data-label="뜻" class="definition">입력을 설계하고 결과를 평가하며 개선하는 작업.</td>
+                <td data-label="개발 관점">문구만 고치기보다 입력 데이터·예시·출력 규격을 바꾸고 같은 평가 사례로 비교합니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="system-prompt" data-search data-title="시스템 프롬프트 · System Prompt" data-keywords="System Prompt ">
+                <th scope="row"><span class="term-number">13</span><a href="#system-prompt">시스템 프롬프트</a><span class="term-en">System Prompt</span></th>
+                <td data-label="뜻" class="definition">앱이 모델에 전달하는 상위 운영 지침.</td>
+                <td data-label="개발 관점">역할·행동·출력 원칙을 지정합니다. 파일·DB 접근 권한 검사를 대신하지는 않습니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="persona" data-search data-title="페르소나 · Persona" data-keywords="Persona ">
+                <th scope="row"><span class="term-number">14</span><a href="#persona">페르소나</a><span class="term-en">Persona</span></th>
+                <td data-label="뜻" class="definition">모델에 부여하는 역할·관점·말투 설정.</td>
+                <td data-label="개발 관점">예: 시니어 C++ 코드 리뷰어. 역할을 지정해도 전문성이나 정확성이 보장되지는 않습니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="chatbot" data-search data-title="AI 챗봇 · AI Chatbot" data-keywords="AI Chatbot ">
+                <th scope="row"><span class="term-number">15</span><a href="#chatbot">AI 챗봇</a><span class="term-en">AI Chatbot</span></th>
+                <td data-label="뜻" class="definition">AI를 대화 인터페이스로 제공하는 애플리케이션.</td>
+                <td data-label="개발 관점">UI·대화 저장·검색·모델 호출 등을 묶은 서비스이며 모델 자체와 구분합니다.</td>
+              </tr>
+            </tbody>
+          </table></div>
+      </section>
+
+      <section class="section core-group" id="trust">
+        <h2>16–20 · 신뢰와 제어</h2>
+        <div class="table-wrap"><table class="glossary-table">
+            <colgroup><col class="term-col"><col class="definition-col"><col></colgroup>
+            <thead><tr><th scope="col">용어</th><th scope="col">한 줄 뜻</th><th scope="col">개발자가 알아둘 점</th></tr></thead>
+            <tbody>
+              <tr class="glossary-entry" id="hallucination" data-search data-title="할루시네이션 · Hallucination · 환각" data-keywords="Hallucination · 환각 ">
+                <th scope="row"><span class="term-number">16</span><a href="#hallucination">할루시네이션</a><span class="term-en">Hallucination · 환각</span></th>
+                <td data-label="뜻" class="definition">사실이나 제공된 근거와 맞지 않는 내용을 그럴듯하게 생성하는 현상.</td>
+                <td data-label="개발 관점">예: 없는 함수·옵션·논문을 제시. 코드·공식 문서·실행 결과와 대조합니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="bias" data-search data-title="편향 · Bias · 바이어스" data-keywords="Bias · 바이어스 ">
+                <th scope="row"><span class="term-number">17</span><a href="#bias">편향</a><span class="term-en">Bias · 바이어스</span></th>
+                <td data-label="뜻" class="definition">데이터나 설계·평가 과정의 치우침이 결과에 반영되는 현상.</td>
+                <td data-label="개발 관점">특정 언어·플랫폼·사용자 유형의 성능이 떨어지는지 나눠 평가합니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="alignment" data-search data-title="정렬 · Alignment · 얼라인먼트" data-keywords="Alignment · 얼라인먼트 ">
+                <th scope="row"><span class="term-number">18</span><a href="#alignment">정렬</a><span class="term-en">Alignment · 얼라인먼트</span></th>
+                <td data-label="뜻" class="definition">모델의 행동을 사람의 의도·가치·정책에 맞추는 작업.</td>
+                <td data-label="개발 관점">학습과 평가로 바람직한 행동을 유도합니다. 접근 권한 검사와는 역할이 다릅니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="guardrails" data-search data-title="가드레일 · Guardrails" data-keywords="Guardrails ">
+                <th scope="row"><span class="term-number">19</span><a href="#guardrails">가드레일</a><span class="term-en">Guardrails</span></th>
+                <td data-label="뜻" class="definition">입력·출력·도구 실행을 정책에 맞게 검사하고 제한하는 장치.</td>
+                <td data-label="개발 관점">필터·스키마 검증·실행 승인 등을 조합합니다. 프롬프트만으로 권한 검사를 대신하지 않습니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="deepfake" data-search data-title="딥페이크 · Deepfake" data-keywords="Deepfake ">
+                <th scope="row"><span class="term-number">20</span><a href="#deepfake">딥페이크</a><span class="term-en">Deepfake</span></th>
+                <td data-label="뜻" class="definition">인물의 얼굴·목소리 등을 실제처럼 합성·변조한 미디어.</td>
+                <td data-label="개발 관점">모든 생성 이미지와 같은 뜻은 아닙니다. 입력 미디어의 출처와 사용 권한을 구분해 관리합니다.</td>
+              </tr>
+            </tbody>
+          </table></div>
+      </section>
+
+      <section class="section core-group" id="generation">
+        <h2>21–25 · 확장과 실행</h2>
+        <div class="table-wrap"><table class="glossary-table">
+            <colgroup><col class="term-col"><col class="definition-col"><col></colgroup>
+            <thead><tr><th scope="col">용어</th><th scope="col">한 줄 뜻</th><th scope="col">개발자가 알아둘 점</th></tr></thead>
+            <tbody>
+              <tr class="glossary-entry" id="multimodal" data-search data-title="멀티모달 · Multimodal" data-keywords="Multimodal ">
+                <th scope="row"><span class="term-number">21</span><a href="#multimodal">멀티모달</a><span class="term-en">Multimodal</span></th>
+                <td data-label="뜻" class="definition">텍스트·이미지·음성 등 여러 형식의 데이터를 다루는 능력.</td>
+                <td data-label="개발 관점">지원 입력과 출력을 따로 확인합니다. 이미지 입력 지원이 이미지 생성 지원을 뜻하지는 않습니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="reasoning-model" data-search data-title="추론 모델 · Reasoning Model" data-keywords="Reasoning Model ">
+                <th scope="row"><span class="term-number">22</span><a href="#reasoning-model">추론 모델</a><span class="term-en">Reasoning Model</span></th>
+                <td data-label="뜻" class="definition">추가 계산과 중간 분석을 활용한 문제 해결에 최적화된 모델.</td>
+                <td data-label="개발 관점">모델 실행인 Inference와 구분합니다. 화면의 풀이가 내부 계산 전체는 아닙니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="agent" data-search data-title="AI 에이전트 · AI Agent" data-keywords="AI Agent ">
+                <th scope="row"><span class="term-number">23</span><a href="#agent">AI 에이전트</a><span class="term-en">AI Agent</span></th>
+                <td data-label="뜻" class="definition">목표에 따라 모델이 도구와 다음 행동을 선택하며 여러 단계를 수행하는 시스템.</td>
+                <td data-label="개발 관점">예: 코드 검색 → 파일 수정 → 검사 → 결과 확인. 고정 순서의 워크플로와 구분해 봅니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="rag" data-search data-title="RAG · Retrieval-Augmented Generation · 검색 증강 생성" data-keywords="Retrieval-Augmented Generation · 검색 증강 생성 ">
+                <th scope="row"><span id="retrieval" class="anchor-alias"></span><span class="term-number">24</span><a href="#rag">RAG</a><span class="term-en">Retrieval-Augmented Generation · 검색 증강 생성</span></th>
+                <td data-label="뜻" class="definition">검색한 자료를 이번 입력에 넣어 답변을 생성하는 방식.</td>
+                <td data-label="개발 관점">예: 프로젝트 API 문서 검색 후 답변. 재학습과 다르며 벡터 DB가 필수인 것도 아닙니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="open-source" data-search data-title="오픈소스 모델 · Open-source Model" data-keywords="Open-source Model 오픈 소스 open weights 공개 모델">
+                <th scope="row"><span class="term-number">25</span><a href="#open-source">오픈소스 모델</a><span class="term-en">Open-source Model</span></th>
+                <td data-label="뜻" class="definition">공개 범위와 라이선스가 사용·연구·수정·재배포를 허용하는 모델.</td>
+                <td data-label="개발 관점">가중치 공개(Open-weight)만으로 같은 뜻은 아닙니다. 코드·데이터 정보·라이선스 범위를 확인합니다.</td>
+              </tr>
+            </tbody>
+          </table></div>
+      </section>
+
+      <section class="section core-group" id="practice">
+        <h2>26–30 · 활용과 제도</h2>
+        <div class="table-wrap"><table class="glossary-table">
+            <colgroup><col class="term-col"><col class="definition-col"><col></colgroup>
+            <thead><tr><th scope="col">용어</th><th scope="col">한 줄 뜻</th><th scope="col">개발자가 알아둘 점</th></tr></thead>
+            <tbody>
+              <tr class="glossary-entry" id="ai-literacy" data-search data-title="AI 리터러시 · AI Literacy" data-keywords="AI Literacy ">
+                <th scope="row"><span class="term-number">26</span><a href="#ai-literacy">AI 리터러시</a><span class="term-en">AI Literacy</span></th>
+                <td data-label="뜻" class="definition">AI의 능력과 한계를 이해하고 결과를 비판적으로 활용하는 능력.</td>
+                <td data-label="개발 관점">코드·출처·테스트 결과를 확인하고 언제 사람이 판단해야 하는지 구분합니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="education-ai" data-search data-title="학교용 AI · Educational AI · 교육용 AI" data-keywords="Educational AI · 교육용 AI ">
+                <th scope="row"><span class="term-number">27</span><a href="#education-ai">학교용 AI</a><span class="term-en">Educational AI · 교육용 AI</span></th>
+                <td data-label="뜻" class="definition">수업 목적에 맞는 관리·권한·보호 기능을 갖춘 교육용 AI 서비스.</td>
+                <td data-label="개발 관점">새 모델 구조의 이름이 아니라 제품의 적용 분야와 요구사항입니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="ai-basic-act" data-search data-title="AI 기본법 · 국내 AI 관련 기본 법률" data-keywords="국내 AI 관련 기본 법률 ">
+                <th scope="row"><span class="term-number">28</span><a href="#ai-basic-act">AI 기본법</a><span class="term-en">국내 AI 관련 기본 법률</span></th>
+                <td data-label="뜻" class="definition">AI 발전과 신뢰 기반 조성을 다루는 국내 법률.</td>
+                <td data-label="개발 관점">서비스 출시 시 적용 사항을 확인할 제도 용어입니다. 구체적인 내용은 현행 법령을 확인합니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="ai-labeling" data-search data-title="AI 생성물 표시 · Labeling · Watermark · 워터마크" data-keywords="Labeling · Watermark · 워터마크 ">
+                <th scope="row"><span class="term-number">29</span><a href="#ai-labeling">AI 생성물 표시</a><span class="term-en">Labeling · Watermark · 워터마크</span></th>
+                <td data-label="뜻" class="definition">결과물이 AI로 생성되었다는 사실을 알리는 표시.</td>
+                <td data-label="개발 관점">화면 라벨, 파일 메타데이터, 미디어에 삽입하는 워터마크는 구현 방식이 다릅니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="vibe-coding" data-search data-title="바이브코딩 · Vibe Coding" data-keywords="Vibe Coding 바이브 코딩">
+                <th scope="row"><span class="term-number">30</span><a href="#vibe-coding">바이브코딩</a><span class="term-en">Vibe Coding</span></th>
+                <td data-label="뜻" class="definition">자연어 지시와 실행 결과 중심으로 AI와 코드를 만드는 개발 관행.</td>
+                <td data-label="개발 관점">원래 좁은 의미는 생성 코드의 세부를 깊게 읽지 않는 방식. AI 보조 개발 전체와 같은 말은 아닙니다.</td>
+              </tr>
+            </tbody>
+          </table></div>
+      </section>
+
+      <section class="section" id="supplement">
+        <h2>개발자 보충 용어</h2>
+        <details class="supplement-details"><summary>모델·개발 도구 보충 용어 13개 펼치기</summary>
+          <div class="table-wrap"><table class="glossary-table">
+            <colgroup><col class="term-col"><col class="definition-col"><col></colgroup>
+            <thead><tr><th scope="col">용어</th><th scope="col">한 줄 뜻</th><th scope="col">개발자가 알아둘 점</th></tr></thead>
+            <tbody>
+              <tr class="glossary-entry" id="model" data-search data-title="모델 · Model" data-keywords="Model ">
+                <th scope="row"><a href="#model">모델</a><span class="term-en">Model</span></th>
+                <td data-label="뜻" class="definition">입력을 출력으로 바꾸는 계산 구조와 학습된 파라미터.</td>
+                <td data-label="개발 관점">실행에는 토크나이저·추론 코드·설정도 필요합니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="weight" data-search data-title="가중치 · Weight" data-keywords="Weight ">
+                <th scope="row"><a href="#weight">가중치</a><span class="term-en">Weight</span></th>
+                <td data-label="뜻" class="definition">입력값의 기여도를 조절하는 학습 파라미터.</td>
+                <td data-label="개발 관점">행렬 곱 등에 사용합니다. 파라미터에는 편향항(bias term) 등도 포함됩니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="training-term" data-search data-title="학습 · Training" data-keywords="Training loss 손실 backpropagation 역전파">
+                <th scope="row"><a href="#training-term">학습</a><span class="term-en">Training</span></th>
+                <td data-label="뜻" class="definition">목표 성능을 높이도록 파라미터를 조정하는 과정.</td>
+                <td data-label="개발 관점">일반적으로 손실 계산 → 역전파 → 최적화 과정을 반복합니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="tokenization" data-search data-title="토큰화 · Tokenization · Tokenizer" data-keywords="Tokenization · Tokenizer 토크나이저">
+                <th scope="row"><a href="#tokenization">토큰화</a><span class="term-en">Tokenization · Tokenizer</span></th>
+                <td data-label="뜻" class="definition">텍스트를 토큰 ID의 목록으로 변환하는 과정.</td>
+                <td data-label="개발 관점">토크나이저에 따라 같은 문자열도 다른 토큰으로 나뉩니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="embedding" data-search data-title="임베딩 · Embedding" data-keywords="Embedding ">
+                <th scope="row"><a href="#embedding">임베딩</a><span class="term-en">Embedding</span></th>
+                <td data-label="뜻" class="definition">토큰이나 문장 등을 숫자 벡터로 표현하는 방식.</td>
+                <td data-label="개발 관점">모델 입력과 검색에 사용합니다. 토큰용·검색용 임베딩의 용도는 다릅니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="context" data-search data-title="컨텍스트 · Context · 문맥" data-keywords="Context · 문맥 ">
+                <th scope="row"><a href="#context">컨텍스트</a><span class="term-en">Context · 문맥</span></th>
+                <td data-label="뜻" class="definition">이번 답변에서 참고하도록 제공한 입력 내용.</td>
+                <td data-label="개발 관점">시스템 지시·대화·검색 자료·도구 결과 등을 조합합니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="transformer" data-search data-title="트랜스포머 · Transformer" data-keywords="Transformer ">
+                <th scope="row"><a href="#transformer">트랜스포머</a><span class="term-en">Transformer</span></th>
+                <td data-label="뜻" class="definition">Attention 등을 여러 층에 걸쳐 수행하는 신경망 구조.</td>
+                <td data-label="개발 관점">많은 LLM의 기반 구조이며 Attention만으로 이루어진 것은 아닙니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="attention" data-search data-title="어텐션 · Attention" data-keywords="Attention self-attention 셀프어텐션">
+                <th scope="row"><a href="#attention">어텐션</a><span class="term-en">Attention</span></th>
+                <td data-label="뜻" class="definition">다른 토큰의 정보를 어느 비중으로 반영할지 계산하는 방식.</td>
+                <td data-label="개발 관점">실행 중 계산되는 비중과 학습된 모델 가중치는 서로 다른 개념입니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="inference" data-search data-title="모델 실행 · Inference · 추론" data-keywords="Inference · 추론 모델 추론">
+                <th scope="row"><a href="#inference">모델 실행</a><span class="term-en">Inference · 추론</span></th>
+                <td data-label="뜻" class="definition">학습된 모델에 입력을 넣어 결과를 계산하는 과정.</td>
+                <td data-label="개발 관점">일반적인 실행에서는 파라미터를 변경하지 않습니다. Reasoning과 다른 뜻입니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="autoregressive" data-search data-title="자기회귀 생성 · Autoregressive Generation" data-keywords="Autoregressive Generation ">
+                <th scope="row"><a href="#autoregressive">자기회귀 생성</a><span class="term-en">Autoregressive Generation</span></th>
+                <td data-label="뜻" class="definition">생성한 토큰을 조건에 포함하며 다음 토큰을 이어 만드는 방식.</td>
+                <td data-label="개발 관점">종료 조건까지 반복합니다. 토큰 선택 규칙에 따라 결과가 달라질 수 있습니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="memory" data-search data-title="서비스 메모리 · Application Memory" data-keywords="Application Memory ">
+                <th scope="row"><a href="#memory">서비스 메모리</a><span class="term-en">Application Memory</span></th>
+                <td data-label="뜻" class="definition">저장한 정보·요약을 이후 요청의 문맥에 제공하는 앱 기능.</td>
+                <td data-label="개발 관점">외부 저장소의 기록이며 모델 학습이나 GPU 메모리와 다른 개념입니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="cli" data-search data-title="CLI · 명령줄 인터페이스" data-keywords="CLI Command-Line Interface 명령줄 커맨드라인 터미널 셸 shell Codex CLI 코덱스 git status">
+                <th scope="row"><a href="#cli">CLI</a><span class="term-en">Command-Line Interface · 명령줄 인터페이스</span></th>
+                <td data-label="뜻" class="definition">명령어와 텍스트를 입력해 프로그램을 사용하는 방식. 예: <code>git status</code>.</td>
+                <td data-label="개발 관점">Codex CLI는 터미널에서 실행해 텍스트로 작업을 요청하는 Codex 도구입니다. 터미널은 입출력 창, 셸은 명령을 해석하는 프로그램, CLI는 조작 방식입니다.</td>
+              </tr>
+              <tr class="glossary-entry" id="gui" data-search data-title="GUI · 그래픽 사용자 인터페이스" data-keywords="GUI Graphical User Interface 그래픽 사용자 인터페이스 창 버튼 메뉴 마우스 Fork 깃">
+                <th scope="row"><a href="#gui">GUI</a><span class="term-en">Graphical User Interface · 그래픽 사용자 인터페이스</span></th>
+                <td data-label="뜻" class="definition">창·버튼·메뉴 같은 그래픽 요소를 조작해 프로그램을 사용하는 방식.</td>
+                <td data-label="개발 관점">예: Fork에서 변경 파일을 확인하고 버튼으로 커밋하기. 같은 작업도 GUI와 CLI라는 서로 다른 인터페이스로 수행할 수 있습니다.</td>
+              </tr>
+            </tbody>
+          </table></div>
+        </details>
+      </section>
+      <section class="section" id="flows" data-search data-title="학습·일반 답변·RAG의 차이" data-keywords="학습 실행 재학습 파라미터">
+        <h2>학습·실행 흐름</h2>
+        <details><summary>학습·일반 답변·RAG의 차이 펼치기</summary>
+          <p><strong>학습:</strong> 자료 준비 → 예측 → 실제 내용과 비교 → 파라미터 조정.</p>
+          <p><strong>일반 답변:</strong> 문맥 구성 → 토큰화·모델 계산 → 다음 토큰 선택 → 답변에 추가·반복.</p>
+          <p><strong>RAG:</strong> 질문 → 관련 자료 검색 → 질문과 자료를 문맥에 포함 → 모델 답변.</p>
+          <p id="comparison"><strong>구분:</strong> 사전학습·파인튜닝은 학습되는 숫자를 바꿉니다. 프롬프트·RAG·서비스 메모리는 주로 이번 요청에 제공할 정보를 바꿉니다.</p>
+        </details>
+        <details id="questions"><summary>자주 헷갈리는 점 3개 펼치기</summary>
+          <p><strong>대화하면 바로 재학습되나?</strong> 일반적인 대화는 입력 문맥을 참고하는 실행입니다. 서비스의 별도 저장·후속 학습 정책과 구분합니다.</p>
+          <p><strong>문장이 자연스러우면 사실인가?</strong> 표현의 확률과 사실 여부는 다릅니다. 소스·문서·테스트 결과로 확인합니다.</p>
+          <p><strong>학습 자료는 DB처럼 보관되나?</strong> 패턴이 파라미터에 반영되고 일부 문구가 암기될 수 있지만, 원문을 항상 정확히 조회하는 저장소는 아닙니다.</p>
+        </details>
+      </section>
+      <section class="section" id="rag-lab" data-search data-title="RAG 실습 · 같은 질문과 다른 검색 결과" data-keywords="문서 버전 근거 최신 검색 증강 생성 RAG 예측 실습">
+        <h2>같은 질문에 왜 다른 답이 나올까요?</h2>
+        <p>“우리 게임의 <strong>2판</strong>에서 표적 하나를 파괴하면 코인을 몇 개 받나요?”</p>
+        <p>질문과 모델을 고정하고 검색 문서만 바꿔 보세요. 각 문서로 어디까지 답할 수 있을지 먼저 예상해 보세요.</p>
+        <fieldset class="rag-switch">
+          <legend>모델에 전달할 자료</legend>
+          <label><input type="radio" name="context" value="none" checked> 문서 없음</label>
+          <label><input type="radio" name="context" value="old"> 1판 안내서</label>
+          <label><input type="radio" name="context" value="new"> 2판 안내서</label>
+          <div class="rag-scenes" aria-live="polite">
+            <ol class="process" data-version="none">
+              <li><strong>검색 결과</strong>일치하는 문서가 없습니다.</li>
+              <li><strong>이번 입력</strong>질문만 전달됩니다.</li>
+              <li><strong>답변 예시</strong>“2판의 지급량을 확인할 자료가 필요합니다.”</li>
+            </ol>
+            <ol class="process" data-version="old">
+              <li><strong>검색 결과</strong>1판 안내서에 코인 2개라고 적혀 있습니다.</li>
+              <li><strong>이번 입력</strong>2판에 관한 질문과 1판 지급표를 함께 보냅니다.</li>
+              <li><strong>답변 예시</strong>“1판은 2개입니다. 2판에도 같은지 확인해야 합니다.”</li>
+            </ol>
+            <ol class="process" data-version="new">
+              <li><strong>검색 결과</strong>2판 안내서에 코인 3개라고 적혀 있습니다.</li>
+              <li><strong>이번 입력</strong>2판에 관한 질문과 2판 지급표를 함께 보냅니다.</li>
+              <li><strong>답변 예시</strong>“2판 지급표에 따르면 표적 하나를 파괴할 때 코인 3개를 받습니다.”</li>
+            </ol>
+          </div>
+        </fieldset>
+        <p class="source-note">가상의 지급표로 만든 로컬 실습입니다. 준비된 문장을 보여 주며 실제 모델을 호출하지 않습니다.</p>
+        <details><summary>1판을 검색했는데 모델이 우연히 “3개”라고 답했다면?</summary>
+          <p>수량은 맞아도 1판 문서로 2판 수치를 뒷받침할 수 없습니다. 먼저 검색한 문서의 버전을 확인하고, 그다음 답변이 인용한 수량과 문서의 수량을 비교하세요. RAG를 쓰면 이번 요청의 <a href="#context">문맥</a>이 달라집니다. 이 과정에서 모델의 <a href="#parameter">학습 파라미터</a>는 그대로입니다.</p>
+        </details>
+        <p class="quick-links"><a href="skill-design-spec.html#reward-check">수량이 실제로 맞는지 검증하기</a><a href="https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview">Microsoft Learn · 검색 증강 생성</a></p>
+      </section>
+      <section class="section" id="sources">
+        <h2>출처·편집 안내</h2>
+        <p class="source-note"><a href="https://www.gyopool.com/blog/generative-ai-glossary-30">교풀의 생성형 AI 용어 30선</a>에서 용어 목록을 참고했습니다. 설명과 개발 예시는 프로그래머 관점으로 새로 작성하고 기술 용어의 구분을 보완했습니다.</p>
+        <details><summary>정의 확인에 참고한 자료</summary>
+          <ul class="plain-list source-note">
+            <li><a href="https://developers.google.com/machine-learning/glossary">Google ML Glossary</a> · 모델·학습·토큰·Attention 등 기초 용어</li>
+            <li><a href="https://platform.claude.com/docs/en/build-with-claude/context-windows">Anthropic Context windows</a> · 문맥과 토큰 범위</li>
+            <li><a href="https://www.anthropic.com/research/building-effective-agents">Anthropic Building effective agents</a> · 에이전트와 실행 흐름</li>
+            <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html">AWS Guardrails</a> · 입력·출력의 정책 검사</li>
+            <li><a href="https://opensource.org/ai/open-source-ai-definition">OSI Open Source AI Definition</a> · 오픈소스와 공개 가중치의 구분</li>
+            <li><a href="https://www.law.go.kr/법령/인공지능발전과신뢰기반조성등에관한기본법">국가법령정보센터</a> · AI 기본법의 현행 본문</li>
+          </ul>
+        </details>
+        <p class="print-hide source-note" id="editing">수정은 glossary.html의 해당 표 행에서 합니다. data-title은 검색 제목, data-keywords는 별칭입니다. UTF-8 with BOM으로 저장하세요. <a href="README.txt">사용·편집 안내</a></p>
+      </section>
+      <footer class="footer">AI 학습 노트 · 일반적인 LLM과 AI 개발 개념 · 실습 보강 2026-12-16 / KST</footer>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,185 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="마을에서 광산 방향으로 스트리밍 소스를 옮기면서 요청 범위에 들어온 셀을 예측하는 UE 학습 실습.">
+  <title>World Partition 셀 로딩 · UE 학습 노트</title>
+  <link rel="stylesheet" href="../assets/study.css">
+  <link rel="stylesheet" href="../assets/lessons.css">
+  <script defer src="../assets/study.js"></script>
+  <script defer src="../assets/lessons.js"></script>
+</head>
+<body data-page="ue-lesson">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html"><span>UE</span> STUDY NOTES</a>
+      <div class="search-wrap">
+        <label class="sr-only" for="article-search">실습 검색</label>
+        <input id="article-search" type="search" placeholder="실습 검색…" autocomplete="off" aria-controls="search-results" aria-expanded="false">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+      <div class="top-actions"><button type="button" data-theme-toggle>어두운 화면</button><button type="button" id="print-button">인쇄</button></div>
+    </div>
+  </header>
+
+  <main class="article lesson-main" id="main">
+    <header class="hero">
+      <h1>World Partition 셀 로딩</h1>
+      <p class="lead">마을에서 산길을 지나 광산 입구로 이동할 때, 스트리밍 소스 주변에서 어떤 셀이 로딩 범위에 들어오는지 예측합니다.</p>
+      <div class="meta"><span>3분 실습</span><span>Unreal Engine 5.9</span></div>
+    </header>
+
+    <section class="section" id="principle" data-search data-title="스트리밍 소스와 셀" data-keywords="World Partition Streaming Source Runtime Grid Loading Range 런타임 셀 로딩 범위">
+      <h2>이번 지도에서 사용할 규칙</h2>
+      <p>World Partition에서 스트리밍 소스의 위치와 런타임 그리드 설정이 셀을 불러올 범위를 결정해요. 이 지도는 <strong>현재 칸과 상하좌우 한 칸</strong>을 요청 범위로 잡습니다. 대각선 칸과 지도 바깥은 범위에서 제외합니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partition-in-unreal-engine#streamingsources">Epic · World Partition 스트리밍 소스</a></p>
+      <p class="section-intro">소스 하나와 3×3 격자를 사용한 학습용 모델입니다. 실제 UE에서 요청을 계산할 때는 소스의 범위·형상과 런타임 파티션의 셀 경계를 함께 확인합니다.</p>
+    </section>
+
+    <section class="section" id="practice" data-search data-title="위치를 바꿔 셀 로딩 예측" data-keywords="World Partition 런타임 격자 스트리밍 소스 셀 로딩 범위 마을 산길 광산" data-lesson-workbench>
+      <h2>위치를 바꿔 셀 로딩 예측</h2>
+      <div class="lesson-controls lesson-print-hide">
+        <label for="lesson-scenario">스트리밍 소스 위치</label>
+        <select id="lesson-scenario" data-lesson-select>
+          <option value="village">마을 A2</option>
+          <option value="path">산길 B2</option>
+          <option value="mine">광산 입구 C2</option>
+        </select>
+      </div>
+      <noscript><p>예측과 해설을 보려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+      <section class="lesson-scenario" data-lesson-scenario="village">
+        <h3>마을 A2에서 출발</h3>
+        <div class="lesson-cell-grid" role="list" aria-label="오픈월드 셀 배치">
+          <div role="listitem"><strong>A1</strong> 능선</div>
+          <div role="listitem"><strong>B1</strong> 전망대</div>
+          <div role="listitem"><strong>C1</strong> 절벽</div>
+          <div role="listitem" data-source><strong>A2</strong> 마을<br>소스 위치</div>
+          <div role="listitem"><strong>B2</strong> 산길</div>
+          <div role="listitem"><strong>C2</strong> 광산 입구</div>
+          <div role="listitem"><strong>A3</strong> 강가</div>
+          <div role="listitem"><strong>B3</strong> 야영지</div>
+          <div role="listitem"><strong>C3</strong> 굴착장</div>
+        </div>
+        <form class="lesson-quiz" data-lesson-quiz data-answer="orthogonal">
+          <fieldset>
+            <legend>요청 범위에 들어오는 셀은 어디일까요?</legend>
+            <label><input type="radio" name="prediction" value="outer" required> A1 · A2 · B2 · B3</label>
+            <label><input type="radio" name="prediction" value="farther" required> A1 · A2 · C2 · A3</label>
+            <label><input type="radio" name="prediction" value="orthogonal" required> A1 · A2 · B2 · A3</label>
+          </fieldset>
+          <button type="submit" data-lesson-check disabled>결과와 해설 보기</button>
+          <p class="lesson-verdict" data-lesson-verdict role="status"></p>
+          <div class="lesson-feedback" data-lesson-feedback hidden>
+            <p>마을 A2와 위의 A1, 아래의 A3, 오른쪽의 B2가 요청 범위에 들어와요. B3은 대각선이고 C2는 두 칸 떨어져 있습니다.</p>
+            <div class="lesson-cell-grid" role="list" aria-label="요청 범위에 들어온 셀">
+          <div role="listitem" data-active><strong>A1</strong> 능선<br>범위 안</div>
+          <div role="listitem"><strong>B1</strong> 전망대</div>
+          <div role="listitem"><strong>C1</strong> 절벽</div>
+          <div role="listitem" data-source data-active><strong>A2</strong> 마을<br>소스 위치<br>범위 안</div>
+          <div role="listitem" data-active><strong>B2</strong> 산길<br>범위 안</div>
+          <div role="listitem"><strong>C2</strong> 광산 입구</div>
+          <div role="listitem" data-active><strong>A3</strong> 강가<br>범위 안</div>
+          <div role="listitem"><strong>B3</strong> 야영지</div>
+          <div role="listitem"><strong>C3</strong> 굴착장</div>
+        </div>
+          </div>
+        </form>
+      </section>
+      <section class="lesson-scenario" data-lesson-scenario="path" hidden>
+        <h3>산길 B2로 한 칸 이동</h3>
+        <div class="lesson-cell-grid" role="list" aria-label="오픈월드 셀 배치">
+          <div role="listitem"><strong>A1</strong> 능선</div>
+          <div role="listitem"><strong>B1</strong> 전망대</div>
+          <div role="listitem"><strong>C1</strong> 절벽</div>
+          <div role="listitem"><strong>A2</strong> 마을</div>
+          <div role="listitem" data-source><strong>B2</strong> 산길<br>소스 위치</div>
+          <div role="listitem"><strong>C2</strong> 광산 입구</div>
+          <div role="listitem"><strong>A3</strong> 강가</div>
+          <div role="listitem"><strong>B3</strong> 야영지</div>
+          <div role="listitem"><strong>C3</strong> 굴착장</div>
+        </div>
+        <form class="lesson-quiz" data-lesson-quiz data-answer="around">
+          <fieldset>
+            <legend>요청 범위에 들어오는 셀은 어디일까요?</legend>
+            <label><input type="radio" name="prediction" value="diagonal" required> A1 · A2 · B2 · C2 · B3</label>
+            <label><input type="radio" name="prediction" value="around" required> B1 · A2 · B2 · C2 · B3</label>
+            <label><input type="radio" name="prediction" value="side" required> B1 · A2 · B2 · C2 · C3</label>
+          </fieldset>
+          <button type="submit" data-lesson-check disabled>결과와 해설 보기</button>
+          <p class="lesson-verdict" data-lesson-verdict role="status"></p>
+          <div class="lesson-feedback" data-lesson-feedback hidden>
+            <p>산길 B2와 위의 B1, 아래의 B3, 좌우의 A2와 C2가 요청 범위에 들어와요. 이전 위치 기준으로 요청했던 A1, A3은 범위 밖으로 나갑니다.</p>
+            <div class="lesson-cell-grid" role="list" aria-label="요청 범위에 들어온 셀">
+          <div role="listitem"><strong>A1</strong> 능선</div>
+          <div role="listitem" data-active><strong>B1</strong> 전망대<br>범위 안</div>
+          <div role="listitem"><strong>C1</strong> 절벽</div>
+          <div role="listitem" data-active><strong>A2</strong> 마을<br>범위 안</div>
+          <div role="listitem" data-source data-active><strong>B2</strong> 산길<br>소스 위치<br>범위 안</div>
+          <div role="listitem" data-active><strong>C2</strong> 광산 입구<br>범위 안</div>
+          <div role="listitem"><strong>A3</strong> 강가</div>
+          <div role="listitem" data-active><strong>B3</strong> 야영지<br>범위 안</div>
+          <div role="listitem"><strong>C3</strong> 굴착장</div>
+        </div>
+          </div>
+        </form>
+      </section>
+      <section class="lesson-scenario" data-lesson-scenario="mine" hidden>
+        <h3>광산 입구 C2에 도착</h3>
+        <div class="lesson-cell-grid" role="list" aria-label="오픈월드 셀 배치">
+          <div role="listitem"><strong>A1</strong> 능선</div>
+          <div role="listitem"><strong>B1</strong> 전망대</div>
+          <div role="listitem"><strong>C1</strong> 절벽</div>
+          <div role="listitem"><strong>A2</strong> 마을</div>
+          <div role="listitem"><strong>B2</strong> 산길</div>
+          <div role="listitem" data-source><strong>C2</strong> 광산 입구<br>소스 위치</div>
+          <div role="listitem"><strong>A3</strong> 강가</div>
+          <div role="listitem"><strong>B3</strong> 야영지</div>
+          <div role="listitem"><strong>C3</strong> 굴착장</div>
+        </div>
+        <form class="lesson-quiz" data-lesson-quiz data-answer="around">
+          <fieldset>
+            <legend>요청 범위에 들어오는 셀은 어디일까요?</legend>
+            <label><input type="radio" name="prediction" value="around" required> C1 · B2 · C2 · C3</label>
+            <label><input type="radio" name="prediction" value="diagonal" required> B1 · B2 · C2 · C3</label>
+            <label><input type="radio" name="prediction" value="farther" required> C1 · A2 · C2 · C3</label>
+          </fieldset>
+          <button type="submit" data-lesson-check disabled>결과와 해설 보기</button>
+          <p class="lesson-verdict" data-lesson-verdict role="status"></p>
+          <div class="lesson-feedback" data-lesson-feedback hidden>
+            <p>광산 입구 C2와 위의 C1, 아래의 C3, 왼쪽의 B2가 요청 범위에 들어와요. 이제 마을 A2는 두 칸 떨어져 있습니다.</p>
+            <div class="lesson-cell-grid" role="list" aria-label="요청 범위에 들어온 셀">
+          <div role="listitem"><strong>A1</strong> 능선</div>
+          <div role="listitem"><strong>B1</strong> 전망대</div>
+          <div role="listitem" data-active><strong>C1</strong> 절벽<br>범위 안</div>
+          <div role="listitem"><strong>A2</strong> 마을</div>
+          <div role="listitem" data-active><strong>B2</strong> 산길<br>범위 안</div>
+          <div role="listitem" data-source data-active><strong>C2</strong> 광산 입구<br>소스 위치<br>범위 안</div>
+          <div role="listitem"><strong>A3</strong> 강가</div>
+          <div role="listitem"><strong>B3</strong> 야영지</div>
+          <div role="listitem" data-active><strong>C3</strong> 굴착장<br>범위 안</div>
+        </div>
+          </div>
+        </form>
+      </section>
+    </section>
+
+    <section class="section" id="recall" data-search data-title="셀 로딩과 원경 표시 복습">
+      <h2>한 번 더 생각하기</h2>
+      <p>C2에 멈춘 상태에서 새 스트리밍 소스를 A2에 추가하면 어떤 칸이 요청 범위에 다시 들어올까요? 두 소스의 범위를 따로 그려 겹쳐 보세요.</p>
+      <details>
+        <summary>두 범위를 합친 지도 보기</summary>
+        <ul class="lesson-cell-grid" aria-label="A2와 C2를 동시에 사용할 때 요청 범위">
+          <li data-active>A1<br>추가</li><li>B1<br>제외</li><li data-active>C1<br>유지</li>
+          <li data-source>A2<br>새 소스</li><li data-active>B2<br>공통</li><li data-source>C2<br>기존 소스</li>
+          <li data-active>A3<br>추가</li><li>B3<br>제외</li><li data-active>C3<br>유지</li>
+        </ul>
+        <p>A2를 추가하면 <strong>A1·A2·A3</strong> 세 칸이 새로 들어옵니다. B2는 이미 C2가 요청했으므로 한 번만 셉니다. 두 소스가 각각 요청한 4칸에서 겹치는 1칸을 빼면 총 <strong>7칸</strong>입니다. 실제 로딩 완료 시점은 별도로 확인해야 합니다.</p>
+      </details>
+      <p>광산 입구에서 먼 마을도 계속 보이게 만들고 싶다면 HLOD를 이어서 공부해 보세요. <a href="../open-world.html#world-partition">기존 노트 · World Partition</a> · <a href="../open-world.html#hlod">기존 노트 · HLOD</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partition-hierarchical-level-of-detail-in-unreal-engine">Epic · World Partition HLOD</a></p>
+    </section>
+
+    <footer class="footer lesson-next"><a href="0003-mass-visual-handoff.html">← Mass 캐릭터 표시 전환</a> · <a href="../index.html">전체 UE 학습 노트</a> · <a href="0005-tsr-history.html">TSR 프레임 히스토리 →</a></footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,34 @@
+﻿.official-figure {
+  margin: 16px 0 22px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.official-figure > a { display: block; }
+.official-figure > a:focus-visible { outline-offset: -4px; }
+.official-figure img { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+
+.official-figure figcaption {
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.official-figure strong { color: var(--text); }
+.official-figure small { display: block; margin-top: 4px; font-size: inherit; }
+
+.official-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.official-comparison > .official-figure { margin-top: 0; }
+
+@media print {
+  .official-figure { break-inside: avoid; }
+}

@@ -1,0 +1,472 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="UE 5.9 Game Animation Sample로 배우는 CMC 1~5단계. 입력, 걷기·제동·점프, Motion Matching, 멀티플레이 이동, 스프린트 설계.">
+  <title>CMC 공부 · UE 학습 노트</title>
+  <link rel="stylesheet" href="assets/study.css">
+  <script defer src="assets/study.js"></script>
+  <script defer src="assets/study-stages.js"></script>
+  <script defer src="assets/cmc-speed-lab.js"></script>
+  <style>
+    .stage-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 12px; margin-top: 22px; }
+    .stage-nav a { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: 9px; padding: 11px 14px; background: var(--paper); font-weight: 650; word-break: keep-all; overflow-wrap: anywhere; }
+    .stage-nav .stage-number { font-size: .84rem; }
+    .stage-nav a[aria-current] { background: var(--soft); border-color: var(--accent); }
+    .stage-intro { margin: 30px 0 0; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+    .stage-intro p { color: var(--muted); }
+    .stage-intro code { font-size: .92em; }
+    .movement-flow { list-style: none; padding: 0; }
+    .article code { overflow-wrap: anywhere; }
+    .movement-flow .flow-node { min-width: 0; }
+    .cmc-lab { margin-top: 22px; }
+    .cmc-lab .sim-controls { margin-top: 14px; }
+    .cmc-lab label { min-width: 190px; }
+    .cmc-lab output { font-weight: 650; color: var(--accent); }
+    .cmc-lab figure { margin: 14px 0 4px; }
+    .cmc-lab canvas { display: block; width: 100%; height: 240px; }
+    .lab-legend { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 10px 0; font-size: .88rem; }
+    .lab-legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .lab-legend span::before { content: ""; width: 24px; border-top: 2px solid var(--accent); }
+    .lab-legend .lab-baseline::before { border-top: 2px dashed var(--muted); }
+    .cmc-presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+    .cmc-presets button { font-size: .9rem; }
+    .cmc-example caption { padding: 9px 14px; color: var(--muted); text-align: left; }
+    .cmc-compare { margin-top: 18px; }
+    .cmc-compare .note-block { min-width: 0; }
+    .cmc-network th[scope="row"] { white-space: normal; }
+    .cmc-network td { min-width: 172px; }
+    @media (max-width: 760px) { .cmc-lab label { min-width: 100%; } }
+    @media (max-width: 420px) { .stage-nav a { flex-direction: row; align-items: baseline; gap: 10px; } }
+  </style>
+</head>
+<body data-page="character-movement">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="index.html"><span>UE</span> STUDY NOTES</a>
+    <div class="search-wrap"><label class="sr-only" for="article-search">문서 내 기능 검색</label><input id="article-search" type="search" placeholder="검색 · 가속도, Capsule, AddMovementInput…" autocomplete="off" aria-controls="search-results" aria-expanded="false"><div id="search-results" class="search-results" hidden></div></div>
+    <div class="top-actions"><button type="button" data-theme-toggle aria-label="어두운 화면으로 전환">화면 테마</button><button type="button" id="print-button">인쇄</button></div>
+  </div></header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="문서 목차">
+      <div class="sidebar-label">CHARACTER MOVEMENT</div>
+      <nav aria-label="1단계 목차" data-stage-toc="stage-1">
+        <a href="#parts">캐릭터 구성</a>
+        <a href="#input-flow">입력부터 이동까지</a>
+        <a href="#speed">속도와 가속도</a>
+        <a href="#exercise">샘플 실습</a>
+        <a href="#review">복습하기</a>
+        <a href="#sources">엔진 소스와 공식 문서</a>
+      </nav>
+      <nav aria-label="2단계 목차" data-stage-toc="stage-2">
+        <a href="#walking">걷기·바닥 판정</a>
+        <a href="#braking">정지·제동</a>
+        <a href="#jumping">점프·낙하·착지</a>
+        <a href="#stage-2-exercise">샘플 실습</a>
+        <a href="#stage-2-review">복습·소스</a>
+      </nav>
+      <nav aria-label="3단계 목차" data-stage-toc="stage-3">
+        <a href="#animation-flow">CMC에서 포즈까지</a>
+        <a href="#animation-candidates">Chooser와 DB</a>
+        <a href="#animation-root-motion">Root Motion</a>
+        <a href="#animation-exercise">샘플 실습</a>
+      </nav>
+      <nav aria-label="4단계 목차" data-stage-toc="stage-4">
+        <a href="#network-roles">네트워크 역할</a>
+        <a href="#network-flow">예측·보정 흐름</a>
+        <a href="#network-exercise">PIE 비교 실습</a>
+        <a href="#network-source">소스와 복습</a>
+      </nav>
+      <nav aria-label="5단계 목차" data-stage-toc="stage-5">
+        <a href="#sprint-sample">샘플의 스프린트</a>
+        <a href="#sprint-implementation">예측 가능한 설계</a>
+        <a href="#sprint-gas">GAS 연결</a>
+        <a href="#sprint-exercise">검증과 복습</a>
+      </nav>
+      <div class="side-note"><a href="#stage-selection">단계 선택으로 이동</a><br><a href="character-movement-overview.html">Character Movement</a><br><a href="index.html">← 전체 학습 문서</a></div>
+    </aside>
+    <main class="article" id="main">
+      <div class="hero">
+        <div class="eyebrow">CHARACTER MOVEMENT COMPONENT</div>
+        <h1>CMC 공부</h1>
+        <p class="lead">Game Animation Sample의 <code>SandboxCharacter_CMC</code>로 입력과 이동을 따라가고, 포즈 선택과 네트워크 예측을 공부한 뒤 스프린트에 적용합니다.</p>
+        <div class="meta"><span class="badge">UE 5.9.0</span><a href="#sample-setup">샘플 프로젝트와 CMC 캐릭터 선택</a><span>2026-11-30</span></div>
+        <nav id="stage-selection" class="stage-nav print-hide" aria-label="CMC 학습 단계">
+          <a href="#stage-1" data-stage-link><span class="stage-number">1단계</span> <span>입력에서 이동까지</span></a>
+          <a href="#stage-2" data-stage-link><span class="stage-number">2단계</span> <span>걷기·제동·점프</span></a>
+          <a href="#stage-3" data-stage-link><span class="stage-number">3단계</span> <span>이동과 애니메이션</span></a>
+          <a href="#stage-4" data-stage-link><span class="stage-number">4단계</span> <span>멀티플레이 이동</span></a>
+          <a href="#stage-5" data-stage-link><span class="stage-number">5단계</span> <span>스프린트 설계</span></a>
+        </nav>
+      </div>
+
+      <section class="section" id="sample-setup" data-search data-title="Game Animation Sample · CMC 캐릭터 선택" data-keywords="DefaultLevel GM_Sandbox DDCvar.PawnClass SandboxCharacter_CMC Mover IMC_Sandbox">
+        <h2>Game Animation Sample에서 CMC로 시작하기</h2>
+        <p>로컬 <span>GameAnimationSample.uproject</span>의 시작 맵은 <code>/Game/Levels/DefaultLevel</code>입니다. Content Browser에서 <code>/Game/Blueprints/SandboxCharacter_CMC</code>를 열고 <b>Character Movement</b> 컴포넌트를 확인하세요. 같은 폴더의 <code>SandboxCharacter_Mover</code>는 <a href="mover.html">Mover 공부</a>에서 이어서 비교할 수 있습니다.</p>
+        <div class="callout"><p><b>실습 전 PIE에서 CMC를 선택합니다.</b> <code>DefaultLevel</code>의 Game Animation Widget에서 <b>Character Override</b>에 CMC가 표시되면 선택합니다. 콘솔을 쓸 때는 <code>GM_Sandbox</code>의 <code>PawnClasses_Soft</code>에서 현재 CMC 인덱스를 확인하고 <code>DDCvar.PawnClass &lt;인덱스&gt;</code>를 입력한 뒤 다음 스폰을 확인합니다. PIE 월드의 Outliner나 Blueprint Debug Object에서 현재 조종 중인 클래스가 <code>SandboxCharacter_CMC</code>인지 확인하세요.</p></div>
+        <p class="section-intro">입력 설정은 <code>/Game/Input/IMC_Sandbox</code>에서 찾아볼 수 있습니다. 평지에서 WASD로 움직이고 Space로 점프합니다. 샘플의 장애물 근처에서는 같은 Space가 넘기·오르기에도 쓰입니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/game-animation-sample-project-in-unreal-engine">Epic 샘플 문서</a></p>
+      </section>
+
+      <div id="stage-1" data-study-stage>
+        <header class="stage-intro">
+          <h2>1단계 · 입력에서 이동까지</h2>
+          <p><code>AddMovementInput</code>은 이동 방향과 입력 크기를 쌓습니다. CMC가 입력을 읽고 가속도와 속도를 계산한 뒤, 충돌을 고려해 캡슐을 움직입니다.</p>
+        </header>
+        <section class="section" id="parts" data-search data-title="ACharacter · Capsule · Mesh · CharacterMovement의 역할" data-keywords="캐릭터 구성 오브젝트 캡슐 Skeletal Mesh Collision UpdatedComponent">
+          <h2>캐릭터를 구성하는 네 가지</h2>
+          <div class="terms-grid">
+            <article class="term" id="character" data-search data-title="ACharacter · 플레이어가 조종하는 캐릭터" data-keywords="APawn Character Movement Component">
+              <h3>ACharacter</h3><p>플레이어가 조종할 수 있는 <code>APawn</code>의 하위 클래스입니다. 기본 캡슐과 CMC를 만들고, 스켈레탈 메시를 붙일 수 있는 구조를 제공합니다.</p>
+            </article>
+            <article class="term" id="capsule" data-search data-title="CapsuleComponent · 몸통 충돌과 이동 대상" data-keywords="캡슐 루트 RootComponent UpdatedComponent 벽">
+              <h3>CapsuleComponent</h3><p>기본 캐릭터의 루트이자 CMC가 움직이는 <code>UpdatedComponent</code>입니다. 걷다가 벽을 만나면 이 캡슐을 기준으로 이동 충돌을 검사합니다.</p>
+            </article>
+            <article class="term" id="mesh" data-search data-title="SkeletalMeshComponent · 외형과 애니메이션" data-keywords="메시 Mesh AnimBP capsule Root Motion">
+              <h3>SkeletalMeshComponent</h3><p>캡슐에 붙어 캐릭터 외형과 애니메이션을 보여줍니다. 이번 실습에서는 이동에 따라 메시가 함께 움직이는 경우를 봅니다. Root Motion에서는 애니메이션에서 추출한 이동도 CMC에 들어갑니다.</p>
+            </article>
+            <article class="term" id="cmc" data-search data-title="UCharacterMovementComponent · 이동 시뮬레이션" data-keywords="CMC Velocity Acceleration Movement Mode">
+              <h3>CharacterMovementComponent</h3><p>입력을 받아 가속도와 속도를 갱신합니다. <code>Walking</code>이나 <code>Falling</code> 같은 현재 이동 모드에 따라 실제 이동을 계산합니다.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" id="input-flow" data-search data-title="W 입력 흐름 · AddMovementInput에서 PerformMovement까지" data-keywords="WASD Enhanced Input MoveAction DoMove ControlInputVector PendingInputVector TickComponent ControlledCharacterMove">
+          <h2>W 한 번을 따라가기</h2>
+          <p class="section-intro">샘플에서는 <code>IMC_Sandbox</code>의 <code>IA_Move</code>를 먼저 찾습니다. 다음은 이동 입력이 CMC로 이어지는 일반적인 흐름이고, C++ 입력 바인딩 예시는 아래 소스 보기에서 확인할 수 있습니다.</p>
+          <ol class="flow movement-flow" aria-label="캐릭터 이동 순서">
+            <li class="flow-node"><b>1. 방향 만들기</b><span>W를 누르면 플레이어가 원하는 전진 방향과 입력 크기가 결정됩니다. 샘플에서 카메라를 돌린 뒤 W를 눌러 월드 이동 방향이 어떻게 달라지는지 확인합니다.</span></li>
+            <li class="flow-node"><b>2. 입력 쌓기</b><span><code>AddMovementInput</code>은 방향 × 입력 크기를 대기 중인 입력 벡터에 더합니다. 키보드의 전진 입력 1은 방향을 뜻하는 입력값입니다.</span></li>
+            <li class="flow-node"><b>3. 이동 계산하기</b><span>CMC의 <code>TickComponent</code>가 누적 입력을 읽고 비웁니다. <code>ControlledCharacterMove</code>에서 가속도로 바꾸고 <code>PerformMovement</code>에서 이동을 처리합니다.</span></li>
+          </ol>
+          <details>
+            <summary>소스에서 함수 순서 보기</summary>
+            <p><b>입력 처리 C++ 예시 (Third Person 템플릿)</b> <code>MoveAction → Move → DoMove → AddMovementInput</code></p>
+            <p><b>입력 보관</b> <code>APawn::AddMovementInput → UPawnMovementComponent::AddInputVector → APawn::Internal_AddMovementInput</code>. <code>ControlInputVector</code>에 누적하고, 입력을 소비할 때 <code>LastControlInputVector</code>로 옮긴 다음 초기화합니다.</p>
+            <p><b>일반 싱글플레이 틱</b> <code>TickComponent → ConsumeInputVector → ControlledCharacterMove → PerformMovement</code>. <code>ScaleInputAcceleration</code>은 입력 벡터 길이를 최대 1로 제한한 뒤 <code>MaxAcceleration</code>을 곱합니다. <code>PerformMovement</code> 안에서 <code>StartNewPhysics</code>를 호출해 이동 모드에 맞는 처리를 합니다.</p>
+          </details>
+        </section>
+
+        <section class="section" id="speed" data-search data-title="MaxWalkSpeed와 MaxAcceleration 비교" data-keywords="최고 속도 가속도 Velocity Acceleration CalcVelocity cm/s 시간 그래프">
+          <h2>최고 속도와 가속도는 어디가 다를까?</h2>
+          <ul class="plain-list">
+            <li><b>Max Walk Speed</b>는 기본 걷기 상태에서 입력으로 도달할 수 있는 속도의 상한입니다. 단위는 <code>cm/s</code>입니다.</li>
+            <li><b>Max Acceleration</b>은 입력으로 속도를 얼마나 빠르게 바꿀 수 있는지 정합니다. 단위는 <code>cm/s²</code>입니다.</li>
+          </ul>
+          <div class="note-block cmc-lab" id="speed-lab" hidden>
+            <h3>출발 0.5초 뒤의 속도를 예측해 보세요</h3>
+            <p>최고 속도만 절반으로 줄인 경우와 가속도만 절반으로 줄인 경우를 비교합니다. 0.5초에 속도가 같다면 1초 후에도 같을까요? 그래프의 세로 점선이 0.5초이고, 원은 그때의 속도입니다.</p>
+            <div class="sim-controls print-hide">
+              <label for="cmc-speed">Max Walk Speed <output id="cmc-speed-value" for="cmc-speed">500 cm/s</output><input id="cmc-speed" type="range" min="100" max="800" step="50" value="500"></label>
+              <label for="cmc-accel">Max Acceleration <output id="cmc-accel-value" for="cmc-accel">1000 cm/s²</output><input id="cmc-accel" type="range" min="400" max="2500" step="100" value="1000"></label>
+            </div>
+            <div class="cmc-presets print-hide" role="group" aria-label="한 가지 조건만 바꿔 비교">
+              <button id="cmc-reset" type="button">기준값 복원</button>
+              <button id="cmc-half-speed" type="button">최고 속도만 ½</button>
+              <button id="cmc-half-accel" type="button">가속도만 ½</button>
+            </div>
+            <figure>
+              <figcaption class="lab-legend"><span>현재 설정 · 실선</span><span class="lab-baseline">기준 · 500 cm/s, 1000 cm/s²</span></figcaption>
+              <canvas id="cmc-chart" width="680" height="240" role="img" aria-label="시간에 따른 속도 비교 그래프" aria-describedby="cmc-result">속도는 시간에 따라 증가하다가 최고 속도에서 일정해집니다.</canvas>
+            </figure>
+            <p id="cmc-result" aria-live="polite">0.5초 후 500 cm/s, 1초 후 500 cm/s입니다. 최고 속도까지 0.50초 걸립니다.</p>
+            <details>
+              <summary>0.5초 후 속도는 같은데 그래프 모양이 다른 이유</summary>
+              <p>최고 속도만 낮추면 0.25초에 이미 250 cm/s에 도달하고 이후에도 그 속도를 유지합니다. 가속도만 낮추면 0.5초에 250 cm/s를 지나 1초에 500 cm/s까지 올라갑니다. 최고 속도는 평평한 구간의 높이, 가속도는 출발할 때의 기울기에서 읽습니다.</p>
+            </details>
+          </div>
+          <p class="section-intro"><b>그래프 조건</b> 정지에서 출발해 평지에서 직진 입력을 계속 유지한다고 가정합니다. <code>속도 = min(가속도 × 시간, 최고 속도)</code>로 그린 학습 모델입니다. 실제 CMC에는 마찰, 제동, 충돌, 아날로그 입력, Root Motion 등이 관여합니다.</p>
+        </section>
+
+        <section class="section" id="exercise" data-search data-title="CMC 샘플 실습 · PIE에서 변수 하나씩 비교" data-keywords="SandboxCharacter_CMC Details Max Walk Speed Max Acceleration p.VisualizeMovement ShowDebug Physics 독립 실행">
+          <h2>UE에서 직접 확인하기</h2>
+          <ol class="steps">
+            <li><b>샘플에서 설정 위치 찾기</b><p><code>/Game/Blueprints/SandboxCharacter_CMC</code>의 <b>Character Movement</b>를 선택하고 Details에서 <b>Max Walk Speed</b>와 <b>Max Acceleration</b>을 찾습니다. 값을 바꿔 비교할 때는 샘플 프로젝트의 실습용 복사본을 사용합니다.</p></li>
+            <li><b>현재값부터 관찰하기</b><p>PIE 콘솔에 <code>p.VisualizeMovement 1</code>을 입력합니다. 평지에서 같은 보행 상태와 방향으로 정지한 뒤 W를 눌러 <b>Speed</b>, <b>Acceleration</b>, <b>MovementMode</b>를 비교합니다. 확인을 마치면 <code>p.VisualizeMovement 0</code>으로 끕니다.</p></li>
+            <li><b>한 번에 한 값만 변경하기</b><p>PIE를 끝내고 한 값만 바꾼 뒤 다시 실행합니다. 최고 속도 실험 후에는 기준값으로 돌리고, 그다음 가속도 실험을 합니다. 모든 경우 같은 방향으로 충분히 오래 W를 유지합니다.</p></li>
+          </ol>
+          <div class="table-wrap cmc-example"><table>
+            <caption>그래프와 같은 비교용 수치입니다. 샘플 기본값은 에디터에서 확인하세요.</caption>
+            <thead><tr><th scope="col">설정</th><th scope="col">최고 속도 (cm/s)</th><th scope="col">최대 가속도 (cm/s²)</th><th scope="col">관찰할 차이</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">기준</th><td>500</td><td>1000</td><td>출발부터 속도가 안정될 때까지를 기준으로 삼습니다.</td></tr>
+              <tr><th scope="row">최고 속도 낮추기</th><td>250</td><td>1000</td><td>초기 속도 증가율은 비슷하고, 더 낮은 속도에서 일정해집니다.</td></tr>
+              <tr><th scope="row">가속도 낮추기</th><td>500</td><td>500</td><td>같은 최고 속도까지 더 오래 걸립니다.</td></tr>
+            </tbody>
+          </table></div>
+          <p class="section-intro">속도가 예상과 다르면 Walking 상태인지, 캡슐이 벽에 닿았는지 먼저 봅니다. 샘플 Blueprint의 <code>UpdateMovement_PreCMC</code>와 속도·가속도 설정 노드도 확인하고, 비교에는 PIE에 표시되는 값을 사용합니다.</p>
+        </section>
+
+        <section class="section" id="review" data-search data-title="1단계 복습 질문" data-keywords="질문 퀴즈 입력 이동 가속도 캡슐">
+          <h2>1단계 복습</h2>
+          <details><summary>AddMovementInput을 호출한 직후 무엇이 바뀌는가?</summary><p>이동 입력 벡터가 누적됩니다. 일반 이동은 CMC가 그 입력을 소비하고 시뮬레이션할 때 위치에 반영됩니다.</p></details>
+          <details><summary>최고 속도는 마음에 드는데 출발이 너무 느리다면?</summary><p>같은 조건에서 <code>Max Walk Speed</code>는 유지하고, 먼저 <code>Max Acceleration</code>을 조절해 보세요.</p></details>
+          <details><summary>캐릭터의 몸통이 벽에 닿는지 어떤 컴포넌트로 판단하는가?</summary><p>기본 <code>ACharacter</code>의 이동 충돌은 루트 <code>CapsuleComponent</code>를 기준으로 처리합니다. 스켈레탈 메시는 기본적으로 캡슐에 붙어 외형과 포즈를 표시합니다.</p></details>
+          <div class="callout"><p>W를 떼면 입력은 0이 되는데, 캐릭터는 왜 바로 멈추지 않을까요? <a href="#stage-2">2단계에서 바닥 판정과 제동 흐름 보기</a></p></div>
+        </section>
+
+        <section class="section" id="sources">
+          <h2>엔진 소스와 공식 문서</h2>
+          <p class="section-intro">로컬 UE 5.9.0 CL 61469031 기준입니다. 설치 버전이 다르면 함수명이나 멤버 이름으로 검색하세요.</p>
+          <ul class="source-list">
+            <li><span>TP_ThirdPersonCharacter.cpp</span><small>BindAction(MoveAction, …) · 이동 액션 바인딩 (64줄) / DoMove · 컨트롤러 방향 계산과 입력 전달 (94줄)</small></li>
+            <li><span>Character.cpp</span><small>CapsuleComponent 생성 (78줄) / CharacterMovement 생성 및 UpdatedComponent 설정 (112줄) / Mesh 생성 (120줄)</small></li>
+            <li><span>Pawn.cpp</span><small>AddMovementInput (821줄) / Internal_AddMovementInput · 입력 누적 (860줄) / Internal_ConsumeMovementInputVector · 입력 소비 (868줄)</small></li>
+            <li><span>CharacterMovementComponent.cpp</span><small>TickComponent (1660줄) / ControlledCharacterMove (6460줄) / PerformMovement (2791줄) / CalcVelocity (3882줄) / VisualizeMovement · 이동 디버그 표시 (8020줄)</small></li>
+            <li><a href="https://dev.epicgames.com/documentation/unreal-engine/understanding-networked-movement-in-the-character-movement-component-for-unreal-engine">Epic · Character Movement Component</a><small>기본 이동은 Basics of Character Movement와 PerformMovement and Movement Physics부터 읽어보세요.</small></li>
+            <li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/third-person-template-in-unreal-engine">Epic · Third Person 템플릿</a><small>프로젝트 생성과 템플릿 구성 안내입니다.</small></li>
+          </ul>
+        </section>
+      </div>
+
+      <div id="stage-2" data-study-stage>
+        <header class="stage-intro">
+          <h2>2단계 · 걷기, 정지, 점프와 착지</h2>
+          <p>같은 캐릭터가 바닥에 있을 때와 공중에 있을 때, 입력을 어떤 방식으로 처리하는지 비교합니다.</p>
+        </header>
+
+        <section class="section" id="walking" data-search data-title="PhysWalking · 걷기와 바닥 판정" data-keywords="StartNewPhysics MoveAlongFloor FindFloor StepUp Walking CurrentFloor 경사 단차 바닥">
+          <h2>걷기 · 속도를 계산하고 바닥을 따라간다</h2>
+          <ol class="flow movement-flow" aria-label="기본 걷기 처리 흐름">
+            <li class="flow-node"><b>1. 속도 계산</b><span><code>PerformMovement</code>가 <code>StartNewPhysics</code>를 호출합니다. Walking이면 <code>PhysWalking</code>이 가속도·마찰·제동을 사용해 속도를 계산합니다.</span></li>
+            <li class="flow-node"><b>2. 캡슐 이동</b><span><code>MoveAlongFloor</code>는 걸을 수 있는 경사를 따라 캡슐을 이동시킵니다. 이동 중 턱에 막히면 조건에 따라 <code>StepUp</code>을 시도합니다.</span></li>
+            <li class="flow-node"><b>3. 바닥 확인</b><span><code>FindFloor</code> 등으로 캡슐 아래 지지면을 판단합니다. 걸을 수 있는 바닥을 벗어나고 낙하가 허용되면 점프 입력 없이도 <code>Falling</code>으로 전환합니다.</span></li>
+          </ol>
+          <div class="callout"><p><b>낮은 턱과 경사는 서로 다른 조건으로 검사합니다.</b> <code>Max Step Height</code>는 발을 올려 볼 수 있는 높이에 관여합니다. <code>Walkable Floor Angle</code>은 표면이 걸을 수 있는 경사인지 판단하는 기준입니다. 턱이 낮아도 캡슐이 통과할 공간과 올라선 뒤 지지할 바닥이 필요합니다.</p></div>
+        </section>
+
+        <section class="section" id="braking" data-search data-title="Braking · W를 떼면 왜 바로 멈추지 않을까?" data-keywords="정지 제동 제동거리 감속 GroundFriction BrakingDecelerationWalking BrakingFrictionFactor bUseSeparateBrakingFriction ApplyVelocityBraking">
+          <h2>정지 · 가속도가 0이어도 속도는 남아 있다</h2>
+          <p>평지에서 W를 놓으면 이동 입력이 사라져 가속도가 0에 가까워지지만, 이전 틱에서 얻은 <code>Velocity</code>는 남아 있습니다. 일반적인 걷기에서는 <code>CalcVelocity</code>가 <code>ApplyVelocityBraking</code>을 호출해 그 속도를 줄입니다. 달리기에서 걷기로 바뀌어 현재 속도가 새 상한을 넘는 경우에도 제동이 들어갈 수 있습니다.</p>
+          <div class="terms-grid">
+            <article class="term" id="braking-deceleration" data-search data-title="Braking Deceleration Walking · 일정한 감속" data-keywords="BrakingDecelerationWalking 정지 거리 감속">
+              <h3>Braking Deceleration Walking</h3><p>현재 속도의 반대 방향으로 일정한 감속을 적용합니다. 다른 설정과 시작 속도를 고정하면 이 값이 클수록 빨리 멈추는 경향이 있습니다.</p>
+            </article>
+            <article class="term" id="braking-friction" data-search data-title="Ground Friction · 제동 마찰과 방향 전환" data-keywords="BrakingFriction GroundFriction bUseSeparateBrakingFriction BrakingFrictionFactor">
+              <h3>Ground Friction과 별도 제동 마찰</h3><p>걷는 중 방향 전환에 <b>Ground Friction</b>을 사용합니다. 제동할 때도 기본적으로 이 값을 쓰며, <b>Use Separate Braking Friction</b>을 켜면 <b>Braking Friction</b>을 사용합니다. 선택된 값에 <b>Braking Friction Factor</b>를 곱한 뒤, 현재 속도에 비례하는 감속으로 적용합니다.</p>
+            </article>
+          </div>
+          <p class="section-intro">정지 애니메이션의 발이 언제 멈췄는지와, 캡슐의 속도가 언제 0에 가까워졌는지를 따로 관찰하세요. 3단계에서 이 차이를 AnimBP와 연결합니다.</p>
+        </section>
+
+        <section class="section" id="jumping" data-search data-title="PhysFalling · 점프 상승부터 착지까지" data-keywords="JumpZVelocity GravityScale AirControl DoJump CheckJumpInput ProcessLanded OnLanded IsFalling Velocity Z">
+          <h2>점프 · 올라가는 동안에도 Falling</h2>
+          <ol class="flow movement-flow" aria-label="점프와 착지 처리 흐름">
+            <li class="flow-node"><b>1. Walking → Falling</b><span>일반 점프에서 <code>ACharacter::Jump</code>가 입력을 기록합니다. <code>CheckJumpInput → DoJump</code>에서 점프가 가능하면 <code>Jump Z Velocity</code>를 기준으로 상승 속도를 주고 Falling으로 바꿉니다.</span></li>
+            <li class="flow-node"><b>2. Falling</b><span><code>PhysFalling</code>은 상승과 하강을 모두 처리합니다. 기본 중력 방향에서는 <code>Velocity.Z</code>가 양수면 상승, 음수면 하강입니다. <b>Gravity Scale</b>은 중력, <b>Air Control</b>은 공중에서의 수평 조작에 관여합니다.</span></li>
+            <li class="flow-node"><b>3. Falling → Walking</b><span>착지할 수 있는 표면을 만나면 <code>ProcessLanded</code>와 <code>SetPostLandedPhysics</code>를 거쳐 일반적인 지상 이동 모드인 Walking으로 돌아갑니다.</span></li>
+          </ol>
+          <p class="section-intro">기본 처리 순서에서 <code>OnLanded</code>는 모드 전환보다 먼저 호출됩니다. 전환 시점을 보려면 <code>MovementMode</code>나 <code>OnMovementModeChanged</code>를 확인하세요.</p>
+        </section>
+
+        <section class="section" id="stage-2-exercise" data-search data-title="2단계 Game Animation Sample 실습" data-keywords="DefaultLevel SandboxCharacter_CMC p.VisualizeMovement 제동 점프 낙하 경사">
+          <h2>샘플에서 네 가지 상황 비교하기</h2>
+          <p><a href="#sample-setup">CMC 캐릭터를 선택한 상태</a>에서 PIE 콘솔에 <code>p.VisualizeMovement 1</code>을 입력합니다. 표시되는 <code>MovementMode</code>, <code>Velocity</code>, <code>Acceleration</code>을 아래 순서로 확인하세요. 전체 <code>Speed</code>에는 수직 속도도 포함됩니다.</p>
+          <div class="table-wrap"><table>
+            <caption class="sr-only">Game Animation Sample에서 볼 CMC 움직임</caption>
+            <thead><tr><th scope="col">상황</th><th scope="col">조작</th><th scope="col">확인할 점</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">평지 정지</th><td>평지에서 W로 일정 속도까지 간 뒤 키를 뗍니다.</td><td>Walking을 유지한 채 가속도는 사라지고 속도는 조금 뒤 0에 도달하는지 봅니다.</td></tr>
+              <tr><th scope="row">경사와 턱</th><td>Space 없이 낮은 턱이나 경사에 걸어갑니다.</td><td>캡슐이 바닥을 따라가는지, 장애물에 막히는지 봅니다. 발 포즈보다 캡슐의 이동을 기준으로 판단합니다.</td></tr>
+              <tr><th scope="row">평지 점프</th><td>장애물과 떨어진 곳에서 멈춘 뒤 Space를 누릅니다.</td><td>상승과 하강이 모두 Falling인지, 착지한 뒤 Walking으로 돌아오는지 봅니다.</td></tr>
+              <tr><th scope="row">끝에서 떨어지기</th><td>낮은 발판 끝에서 Space 없이 앞으로 걸어 나갑니다.</td><td>발판을 벗어난 뒤 점프 입력 없이 Falling이 되는지 봅니다. 걷기 상태를 끝내는 조건이 점프 외에도 있습니다.</td></tr>
+            </tbody>
+          </table></div>
+          <details>
+            <summary>복사본에서 설정 하나만 조절해 비교하기</summary>
+            <ul class="plain-list">
+              <li><b>제동 거리</b> 같은 보행 상태와 시작 속도로 W를 뗍니다. <code>Braking Deceleration Walking</code>만 높여 멈추는 데 걸리는 시간과 거리를 비교합니다.</li>
+              <li><b>공중 방향 전환</b> 점프 높이 관련 값은 유지하고 <code>Air Control</code>만 바꿉니다. 같은 장소에서 점프한 뒤 A나 D를 눌러 수평 이동을 비교합니다.</li>
+              <li><b>관찰 조건</b> 샘플 Blueprint에는 <code>UpdateMovement_PreCMC</code>와 <code>BrakingDecelerationWalking</code>·<code>GroundFriction</code> 설정 노드가 있습니다. 값이 예상과 다르면 이 노드의 실행 경로를 살펴보고, 현재 조종 중인 인스턴스에서 바뀐 값을 확인합니다.</li>
+            </ul>
+          </details>
+          <p class="section-intro">실습을 마쳤으면 <code>p.VisualizeMovement 0</code>으로 표시를 끕니다.</p>
+        </section>
+
+        <section class="section" id="stage-2-review" data-search data-title="2단계 복습과 엔진 소스" data-keywords="PhysWalking ApplyVelocityBraking PhysFalling ProcessLanded 소스">
+          <h2>2단계 복습과 소스</h2>
+          <details><summary>W를 떼면 가속도가 0인데 왜 더 움직일까?</summary><p>이전 속도가 남아 있기 때문입니다. 제동 감속과 제동 마찰이 틱마다 그 속도를 낮춥니다.</p></details>
+          <details><summary>Space 없이 단차 끝을 지나도 Falling일까?</summary><p>걸을 수 있는 지지면을 잃고 낙하가 허용되면 Falling으로 전환합니다. 점프와 달리 초기 상승 속도를 주는 단계가 없습니다.</p></details>
+          <ul class="source-list">
+            <li><span>CharacterMovementComponent.cpp</span><small>PhysWalking (5672줄) / MoveAlongFloor (5571줄) / FindFloor (7228줄) / CalcVelocity (3882줄) / ApplyVelocityBraking (4396줄) / PhysFalling (4906줄) / ProcessLanded (6392줄)</small></li>
+            <li><span>Character.cpp</span><small>Jump (1566줄) / CheckJumpInput (1583줄). 로컬 UE 5.9.0 CL 61469031 기준입니다.</small></li>
+            <li><a href="https://dev.epicgames.com/documentation/unreal-engine/understanding-networked-movement-in-the-character-movement-component-for-unreal-engine">Epic · CMC의 PerformMovement와 이동 모드</a></li>
+          </ul>
+          <div class="callout"><p><a href="#stage-3">3단계 · 이동과 애니메이션 연결</a>에서 <code>SandboxCharacter_CMC_ABP</code>가 출발과 정지를 어떻게 포즈에 반영하는지 살펴봅니다.</p></div>
+        </section>
+      </div>
+      <div id="stage-3" data-study-stage>
+        <header class="stage-intro">
+          <h2>3단계 · CMC의 이동이 애니메이션에 연결되는 과정</h2>
+          <p>같은 평지에서 W를 누르고 떼며, 캡슐의 속도 변화와 출발·정지 포즈가 선택되는 시점을 비교합니다.</p>
+        </header>
+
+        <section class="section" id="animation-flow" data-search data-title="SandboxCharacter_CMC_ABP · CMC에서 포즈까지" data-keywords="Motion Matching AnimBP Get_PropertiesForAnimation Pose Search trajectory IsMoving IsStarting">
+          <h2>숫자로 움직이는 캡슐, 포즈를 고르는 AnimBP</h2>
+          <p><code>SandboxCharacter_CMC</code>가 참조하는 AnimBP는 <code>/Game/Blueprints/SandboxCharacter_CMC_ABP</code>입니다. 그 안의 Full Motion Matching 경로를 기준으로 아래 흐름을 봅니다.</p>
+          <ol class="flow movement-flow" aria-label="CMC 이동에서 애니메이션이 선택되는 흐름">
+            <li class="flow-node"><b>1. 이동 상태 읽기</b><span>캡슐의 위치와 현재 속도, 이동 모드, 보행 상태 같은 값을 읽습니다. 샘플 캐릭터의 <code>Get_PropertiesForAnimation</code>부터 찾아보세요.</span></li>
+            <li class="flow-node"><b>2. 궤적과 상태 만들기</b><span>AnimBP에서 과거·현재·미래 궤적을 사용합니다. 앞으로 움직일 것으로 예상되면 현재 속도가 작아도 <code>IsStarting</code> 같은 판단에 반영할 수 있습니다.</span></li>
+            <li class="flow-node"><b>3. 포즈 찾기</b><span><code>Update_MotionMatching</code>에서 Chooser로 검색할 DB를 좁힙니다. Motion Matching 노드는 현재 포즈 이력과 궤적에 잘 맞는 시퀀스의 시점을 찾습니다.</span></li>
+          </ol>
+          <div class="callout"><p><b>W를 뗀 순간에 볼 것</b>은 두 가지입니다. CMC에는 감속 중인 현재 속도가 남습니다. AnimBP는 앞으로 멈출 것으로 예상되는 궤적도 볼 수 있어, 속도가 0이 되기 전에 정지에 맞는 포즈를 고를 수 있습니다.</p></div>
+        </section>
+
+        <section class="section" id="animation-candidates" data-search data-title="Full Motion Matching · Dense Chooser와 Pose Search DB" data-keywords="CHT_PoseSearchDatabases_Dense PSD_Dense_Stand_Walk_Starts PSD_Dense_Stand_Walk_Loops PSD_Dense_Stand_Walk_Stops DDCvar.MMDatabaseLOD">
+          <h2>걷기 시작·유지·정지는 어디서 찾을까?</h2>
+          <p>Content Browser에서 <code>/Game/Characters/UEFN_Mannequin/Animations/MotionMatchingData</code>를 엽니다. 그 안의 <code>CHT_PoseSearchDatabases_Dense</code>와 <code>Databases/Dense</code> 폴더를 봅니다. 같은 이름의 DB가 다른 LOD 폴더에 있으므로 경로까지 확인하세요.</p>
+          <div class="table-wrap"><table>
+            <caption class="sr-only">Dense Chooser가 참조하는 걷기 Pose Search DB 예시</caption>
+            <thead><tr><th scope="col">상황</th><th scope="col">검색 후보 DB</th><th scope="col">확인할 내용</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">출발</th><td><code>PSD_Dense_Stand_Walk_Starts</code></td><td><code>M_Neutral_Walk_Start_F_Lfoot</code> 같은 시작 시퀀스가 후보에 들어 있습니다.</td></tr>
+              <tr><th scope="row">지속</th><td><code>PSD_Dense_Stand_Walk_Loops</code></td><td>걷기 루프 후보와 현재 검색에 쓰이는 DB를 비교합니다.</td></tr>
+              <tr><th scope="row">정지</th><td><code>PSD_Dense_Stand_Walk_Stops</code></td><td><code>M_Neutral_Walk_Stop_F_Lfoot</code> 같은 정지 시퀀스가 후보에 들어 있습니다.</td></tr>
+            </tbody>
+          </table></div>
+          <p class="section-intro">위 목록은 로컬 에셋에서 확인한 <b>후보 예시</b>입니다. 실행 중 선택된 DB와 시퀀스·재생 시점은 현재 Pawn, 자세, 궤적, 보행 상태와 설정에 따라 달라집니다.</p>
+        </section>
+
+        <section class="section" id="animation-root-motion" data-search data-title="Root Motion · 캡슐 이동과 메시 보정" data-keywords="Root Motion Offset Root Bone Montage Capsule Mesh Traversal">
+          <h2>루트 본의 움직임을 볼 때 구분할 것</h2>
+          <div class="split cmc-compare">
+            <article class="note-block"><h3>캡슐 이동에 애니메이션을 맞출 때</h3><p>일반 입력 이동에서는 CMC가 캡슐을 움직이고 AnimBP가 포즈를 고릅니다. <b>Offset Root Bone</b>은 메시의 루트를 캡슐에 대해 보정해 출발이나 회전에서 발이 덜 미끄러져 보이게 합니다.</p></article>
+            <article class="note-block"><h3>애니메이션 변위를 이동에 적용할 때</h3><p>Root Motion을 추출하고 이동에 적용하도록 설정한 시퀀스나 몽타주에서는, 루트의 변위가 CMC 이동에 관여합니다. 예를 들어 Vault를 볼 때는 어떤 몽타주가 재생되는지와 Root Motion 설정을 함께 확인합니다.</p></article>
+          </div>
+          <p class="section-intro">포즈를 고르는 기능이 Motion Matching입니다. 선택된 애니메이션의 루트 변위를 캡슐 이동에 어떻게 반영할지는 별도의 설정으로 확인합니다. <a href="https://dev.epicgames.com/documentation/unreal-engine/root-motion-in-unreal-engine">Epic · Root Motion</a> · <a href="root-motion.html#montage">Root Motion 공부 · 몽타주의 이동과 2m 돌진</a></p>
+        </section>
+
+        <section class="section" id="animation-exercise" data-search data-title="3단계 샘플 실습 · 한 걸음의 포즈 추적" data-keywords="Rewind Debugger Animation Blueprint Debug Object Full Motion Matching Dense Pose History">
+          <h2>샘플 실습 · 같은 방향으로 출발하고 정지하기</h2>
+          <ol class="steps">
+            <li><b>활성 경로 선택</b><p>PIE에서 <code>SandboxCharacter_CMC</code>를 확인합니다. Game Animation Widget에서 CMC의 <b>Full Motion Matching</b>과 <b>Dense</b>를 선택합니다. 로컬 설정의 콘솔 항목은 <code>DDCvar.LocomotionSetupCMC</code>와 <code>DDCvar.MMDatabaseLOD</code>이며 이 실습에서는 둘 다 <code>0</code>입니다.</p></li>
+            <li><b>캡슐과 포즈를 같은 구간에서 관찰</b><p>평지에서 걷기 상태를 선택한 뒤 W 입력 직전·유지·해제를 비교합니다. <code>p.VisualizeMovement 1</code>로 속도와 가속도를 보고, 샘플 위젯에서 궤적과 Motion Matching 쿼리 표시를 켭니다.</p></li>
+            <li><b>실제 선택 결과 기록</b><p><code>SandboxCharacter_CMC_ABP</code>의 Debug Object를 현재 캐릭터로 잡습니다. 검색에 사용된 DB와 선택된 시퀀스·재생 시점을 확인합니다. 지원되는 기록 도구에서 정지 구간을 되감고, <b>입력 해제 / 속도 감소 / 정지 포즈 선택</b> 세 시점을 비교해 보세요.</p></li>
+          </ol>
+          <p class="section-intro">로컬 에셋의 이름과 참조 구조는 확인했습니다. 표의 후보와 실제 PIE 선택을 구분해서 기록합니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/game-animation-sample-project-in-unreal-engine">Epic · Game Animation Sample</a></p>
+          <div class="callout"><p><a href="#stage-4">4단계 · 멀티플레이 이동</a>에서는 같은 캐릭터가 내 화면과 상대 화면에서 왜 다르게 보이는지 살펴봅니다.</p></div>
+        </section>
+      </div>
+
+      <div id="stage-4" data-study-stage>
+        <header class="stage-intro">
+          <h2>4단계 · 멀티플레이의 예측, 보정, 스무딩</h2>
+          <p>두 클라이언트가 같은 캐릭터를 봐도 각자 실행하는 이동 처리가 다릅니다. 같은 W 입력과 점프로 역할별 흐름을 따라갑니다.</p>
+        </header>
+
+        <section class="section" id="network-roles" data-search data-title="Autonomous Proxy · Authority · Simulated Proxy" data-keywords="소유 클라이언트 서버 관찰자 멀티플레이 replication network smoothing">
+          <h2>클라이언트 1의 캐릭터를 세 곳에서 보기</h2>
+          <div class="table-wrap cmc-network"><table>
+            <caption class="sr-only">CMC 네트워크 역할과 이동 책임</caption>
+            <thead><tr><th scope="col">위치</th><th scope="col">로컬 역할</th><th scope="col">이동 처리</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">클라이언트 1</th><td><code>Autonomous Proxy</code></td><td>자신의 입력으로 즉시 이동을 예측하고 Move를 저장해 서버에 보냅니다.</td></tr>
+              <tr><th scope="row">서버</th><td><code>Authority</code></td><td>받은 입력과 Move를 서버 상태에서 재현하고 결과를 비교합니다. 확인하거나 권한 있는 상태로 보정합니다.</td></tr>
+              <tr><th scope="row">클라이언트 2</th><td><code>Simulated Proxy</code></td><td>서버가 복제한 이동 상태로 상대 움직임을 시뮬레이션하고, 화면에 보이는 변화를 스무딩합니다.</td></tr>
+            </tbody>
+          </table></div>
+        </section>
+
+        <section class="section" id="network-flow" data-search data-title="FSavedMove · ServerMovePacked · 보정 후 재실행" data-keywords="ReplicateMoveToServer CallServerMovePacked ServerMovePacked ACK ClientHandleMoveResponse ClientUpdatePositionAfterServerUpdate SavedMoves">
+          <h2>한 번의 입력이 왕복하는 순서</h2>
+          <p class="section-intro"><a href="lessons/0001-cmc-saved-move-replay.html">3분 실습 · 서버 보정 후 다시 실행할 Move 고르기</a></p>
+          <ol class="flow movement-flow" aria-label="멀티플레이 이동의 요청과 응답 흐름">
+            <li class="flow-node"><b>1. 클라이언트 → 서버</b><span>소유 클라이언트가 로컬에서 이동을 계산하고 <code>FSavedMove_Character</code>에 입력과 결과를 기록합니다. 보낼 Move 데이터를 묶어 <code>ServerMovePacked</code> 경로로 전송합니다.</span></li>
+            <li class="flow-node"><b>2. 서버 → 소유 클라이언트</b><span>서버는 가속도·플래그·시간 정보로 이동을 재현하고 클라이언트가 보고한 종료 위치와 비교합니다. 오차가 허용 범위면 확인(ACK), 보정이 필요하면 권한 있는 상태를 보냅니다.</span></li>
+            <li class="flow-node"><b>3. 소유자는 재실행, 관찰자는 스무딩</b><span>소유자는 보정 시점의 서버 상태를 적용하고 이후 <b>아직 확인되지 않은 Move</b>를 다시 실행합니다. 관찰자는 서버에게 복제받은 상태를 기반으로 화면 움직임을 부드럽게 표시합니다.</span></li>
+          </ol>
+          <div class="callout"><p><b>보정이 와도 방금 누른 입력이 남는 이유.</b> 예를 들어 Move 101의 위치를 서버가 100cm로 보정했을 때, 아직 확인되지 않은 102와 103의 입력을 100cm에서 다시 적용합니다. 같은 두 입력이 각각 20cm와 30cm를 만든다면 현재 위치는 150cm가 됩니다. 이 수치는 한 축에서 이해하기 위한 예시입니다.</p></div>
+          <p class="section-intro"><code>FSavedMove_Character</code>는 클라이언트의 예측·재실행 기록입니다. 네트워크에는 필요한 필드를 <code>FCharacterNetworkMoveData</code> 쪽으로 채워 보냅니다. 서버가 확인한 Move는 큐에서 정리됩니다. <a href="https://dev.epicgames.com/documentation/unreal-engine/understanding-networked-movement-in-the-character-movement-component-for-unreal-engine">Epic · CMC 네트워크 이동</a></p>
+        </section>
+
+        <section class="section" id="network-exercise" data-search data-title="PIE 두 클라이언트 · 지연과 보정 비교" data-keywords="Play As Client Dedicated Server Network Emulation p.NetShowCorrections p.NetForceClientAdjustmentPercent RTT">
+          <h2>실습 · 내 캐릭터와 상대 화면의 차이</h2>
+          <ol class="steps">
+            <li><b>두 관점 확보</b><p>샘플의 <code>DefaultLevel</code>에서 PIE <b>Number of Players = 2</b>, <b>Play As Client</b>를 선택합니다. 배경에 전용 서버, 화면에는 클라이언트 두 개가 생깁니다. 둘 다 올바른 Pawn을 조종하고 상대 캐릭터를 볼 수 있는지 먼저 확인합니다.</p></li>
+            <li><b>기준과 지연 비교</b><p>클라이언트 1에서 평지를 달리다 멈추거나 점프합니다. 즉시 반응하는 본인 화면과 늦게 갱신되는 클라이언트 2의 화면을 비교합니다. 같은 입력을 <b>Network Emulation 꺼짐 → Average</b> 조건에서 반복합니다.</p></li>
+            <li><b>보정 확인</b><p>소유 클라이언트에서 <code>p.NetShowCorrections 1</code>을 사용합니다. 실제 위치 보정이 발생하면 전·후 위치를 확인할 수 있습니다. 지연만으로 늘 보정이 생기지는 않습니다. 학습용 세션의 서버에서 <code>p.NetForceClientAdjustmentPercent 0.05</code>를 잠깐 켜면 일부 검사에 보정을 강제할 수 있습니다. 확인 뒤 각각 <code>0</code>으로 돌립니다.</p></li>
+          </ol>
+          <p class="section-intro">샘플의 스폰, 위젯 또는 카메라 때문에 두 창을 비교하기 어렵다면 같은 UE 버전의 기본 Third Person 프로젝트에서 CMC 네트워크 실습을 먼저 합니다. 강제 보정 시 위치 오차가 0이면 화면에 튀는 움직임이 없을 수 있습니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/play-in-editor-multiplayer-options-in-unreal-engine">Epic · PIE 멀티플레이 설정</a></p>
+        </section>
+
+        <section class="section" id="network-source" data-search data-title="4단계 복습 · UE 5.9 네트워크 소스 위치" data-keywords="SmoothClientPosition SimulatedTick ClientAdjustPosition ServerMove_PerformMovement">
+          <h2>소스에서 역할별 진입점 찾기</h2>
+          <ul class="source-list">
+            <li><span>CharacterMovementComponent.cpp</span><small>ReplicateMoveToServer (8926줄) → CallServerMovePacked (9156줄) → ServerMovePacked_ServerReceive (9902줄) → ServerMove_PerformMovement (9986줄)</small><small>ClientHandleMoveResponse (10993줄) / ClientUpdatePositionAfterServerUpdate (8625줄) / SimulatedTick (1890줄) / SmoothClientPosition (8389줄)</small></li>
+          </ul>
+          <details><summary>관찰 클라이언트도 내 W 입력을 다시 재생할까?</summary><p>기본 CMC에서는 관찰자가 서버에서 복제받은 이동 상태를 사용합니다. 보정 이후 Saved Moves를 다시 실행하는 흐름은 소유 클라이언트 쪽입니다.</p></details>
+          <p class="section-intro"><a href="mass-characters.html#handoff">Mass Characters · 실제 Pawn과 경량 메시 전환</a>에서는 여러 관찰자에게 어떤 형태로 상대 캐릭터를 복제하고 표시하는지 이어서 살펴봅니다.</p>
+          <div class="callout"><p><a href="#stage-5">5단계 · 스프린트 설계</a>에서 Shift를 누른 시점까지 재현하려면 Move에 무엇을 넣어야 하는지 연결합니다.</p></div>
+        </section>
+      </div>
+
+      <div id="stage-5" data-study-stage>
+        <header class="stage-intro">
+          <h2>5단계 · 예측 가능한 스프린트 설계</h2>
+          <p>샘플이 보행 상태에 따라 속도를 고르는 지점에서 출발합니다. 이어서 커스텀 CMC에서 스프린트 입력을 서버와 재실행에 전달하는 설계를 봅니다.</p>
+        </header>
+
+        <section class="section" id="sprint-sample" data-search data-title="Game Animation Sample · 보행 상태와 스프린트" data-keywords="IA_Sprint WantsToSprint CanSprint GetDesiredGait CalculateMaxSpeed SprintSpeeds UpdateMovement_PreCMC MaxWalkSpeed">
+          <h2>샘플에서 스프린트가 속도로 이어지는 지점</h2>
+          <p><code>SandboxCharacter_CMC</code>의 <code>IA_Sprint</code>, <code>WantsToSprint</code>, <code>CanSprint</code>, <code>GetDesiredGait</code>를 찾아보세요. <code>UpdateMovement_PreCMC</code>에는 보행 상태에 맞는 속도를 고르고 <code>MaxWalkSpeed</code>에 반영하는 분기가 있습니다.</p>
+          <div class="callout"><p><b>누르기와 허용을 구분합니다.</b> 스프린트 입력은 <em>뛰고 싶다</em>는 의도입니다. 실제 적용 속도는 현재 이동 모드나 자세에 맞춰 결정합니다. 그 결과가 보행 포즈 선택과도 이어집니다.</p></div>
+          <p class="section-intro">샘플의 Blueprint에서 보행과 속도 설정을 관찰한 뒤, 아래 예제로 커스텀 CMC가 멀티플레이에서 같은 입력을 재현하는 방식을 살펴봅니다.</p>
+        </section>
+
+        <section class="section" id="sprint-implementation" data-search data-title="FSavedMove로 스프린트 입력을 서버와 재실행에 전달" data-keywords="GetMaxSpeed SetMoveFor Clear FLAG_Custom_0 GetCompressedFlags UpdateFromCompressedFlags CanCombineWith PrepMoveFor AllocateNewMove">
+          <h2>속도 숫자 대신, 이 Move의 입력 의도를 보낸다</h2>
+          <p>예제 규칙은 <b>Walking 중이고 웅크리지 않았을 때만</b> 스프린트를 허용하는 것입니다. 소유 클라이언트는 입력 직후 그 규칙으로 예측합니다. 서버도 해당 Move를 처리할 때 자체 이동 상태로 허용 여부와 최대 속도를 계산합니다.</p>
+          <div class="table-wrap"><table>
+            <caption class="sr-only">예측 가능한 CMC 스프린트의 구현 지점</caption>
+            <thead><tr><th scope="col">구현 지점</th><th scope="col">담당하는 일</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Character와 CMC</th><td><code>ACharacter</code>의 기본 이동 컴포넌트 서브오브젝트를 커스텀 CMC로 지정합니다. 누를 때와 뗄 때 <code>bWantsToSprint</code>를 갱신하고, <code>GetMaxSpeed()</code>에서 허용 시 스프린트 상한을 반환합니다.</td></tr>
+              <tr><th scope="row">예측 데이터</th><td>커스텀 CMC의 <code>GetPredictionData_Client()</code>가 커스텀 예측 데이터를 제공하고 <code>AllocateNewMove()</code>가 커스텀 Saved Move를 생성하도록 연결합니다.</td></tr>
+              <tr><th scope="row">요청 저장</th><td><code>SetMoveFor()</code>에 당시의 의도를 기록합니다. 객체가 재사용될 때 <code>Clear()</code>에서 저장한 필드를 초기화합니다.</td></tr>
+              <tr><th scope="row">전송과 적용</th><td><code>GetCompressedFlags()</code>에서 비어 있는 커스텀 플래그 비트 하나로 의도를 표현합니다. <code>UpdateFromCompressedFlags()</code>로 Move 시뮬레이션에 복원합니다. 예를 들면 프로젝트에서 미사용인 경우 <code>FLAG_Custom_0</code>입니다.</td></tr>
+              <tr><th scope="row">전환 경계 보존</th><td>시작 전후와 해제 전후의 Move가 하나로 합쳐지지 않아야 합니다. 기본 <code>CanCombineWith()</code>가 압축 플래그 차이를 비교합니다. 플래그 이외의 추가 상태가 있다면 결합 조건을 확장합니다.</td></tr>
+              <tr><th scope="row">보정 후 재실행</th><td>저장한 플래그를 <code>MoveAutonomous()</code>에 전달해 당시 의도를 되살립니다. 플래그만으로 복원할 수 없는 로컬 데이터가 있다면 <code>PrepMoveFor()</code>를 활용합니다. 재실행이 끝나고 새 Move를 만들 때는 현재 입력을 다시 반영합니다.</td></tr>
+            </tbody>
+          </table></div>
+          <details>
+            <summary>최대 속도를 고르는 규칙을 의사 코드로 보기</summary>
+            <pre><code>GetMaxSpeed():
+    wantsSprint = 이 Move가 저장한 스프린트 의도
+    canSprint = 현재 이동 모드가 Walking이고 웅크린 상태가 아님
+    if wantsSprint and canSprint:
+        return SprintMaxSpeed
+    return 기본 CMC의 GetMaxSpeed()</code></pre>
+            <p>이 예제는 사용 여부만 전송합니다. 여러 방향, 목표, 커스텀 시간 값이 필요하면 <code>FCharacterNetworkMoveData</code> 확장과 직렬화를 별도로 설계합니다.</p>
+          </details>
+        </section>
+
+        <section class="section" id="sprint-gas" data-search data-title="GAS와 CMC · 능력 예측과 이동 예측" data-keywords="Gameplay Ability System Local Predicted ASC 스태미나 태그 서버 승인 Prediction Key Root Motion Source">
+          <h2>GAS로 스프린트 발동 조건을 관리한다면</h2>
+          <div class="split cmc-compare">
+            <article class="note-block"><h3>GAS가 관리하는 조건</h3><p>발동 가능 여부, 스태미나 비용, 이동 금지 태그 같은 게임 규칙을 처리합니다. 서버가 규칙을 확정하고, 필요하면 소유자에게 능력 결과를 전달합니다.</p></article>
+            <article class="note-block"><h3>CMC가 재현하는 이동</h3><p>각 Move가 어떤 입력과 제한으로 시뮬레이션됐는지 유지합니다. 이동 RPC와 능력 활성화 RPC의 도착 시점이 다르면 서버가 해당 Move를 다른 속도로 재현할 수 있습니다.</p></article>
+          </div>
+          <p>스태미나나 태그가 시간에 따라 바뀌면, 과거 Move를 현재 값만으로 재실행할 때 차이가 날 수 있습니다. 처음에는 Walking과 자세만으로 스프린트를 검증한 뒤, 비용·태그를 추가하면서 어느 시점의 상태를 사용할지 정하세요.</p>
+          <p><a href="gas.html">GAS Local Predicted 학습 노트</a> · <a href="https://dev.epicgames.com/community/learning/tutorials/ywD1/unreal-engine-best-practices-for-networked-movement-abilities">Unreal Fest · 네트워크 이동 능력 설계</a></p>
+        </section>
+
+        <section class="section" id="sprint-exercise" data-search data-title="스프린트 구현 실습 · 검증과 복습" data-keywords="sprint shift net emulation replay crouch speed test">
+          <h2>스프린트를 구현했다면 확인할 네 가지</h2>
+          <ol class="steps">
+            <li><b>단일 플레이에서 경계 확인</b><p>직진 중 Shift를 누르고 뗍니다. 속도 상한이 언제 바뀌는지 보고, 웅크리기나 낙하 중에는 걷기용 스프린트 상한을 쓰지 않는지 확인합니다.</p></li>
+            <li><b>두 클라이언트에서 전환 반복</b><p>지연 없이 시작·해제를 확인하고 Network Emulation을 켜 반복합니다. 소유자는 즉시 반응하고 서버가 재현한 이동 결과에 수렴하는지, 관찰자는 복제된 이동을 보는지 비교합니다.</p></li>
+            <li><b>보정이 시작과 해제 사이에 올 때 확인</b><p>연습 세션에서 <a href="#network-exercise">4단계 보정 관찰 방법</a>을 사용합니다. Move를 다시 실행하는 구간에서 당시 플래그가 복구되고, 이미 뗀 스프린트 입력이 마지막 Move 뒤에 남지 않는지 봅니다.</p></li>
+            <li><b>허용 조건이 다를 때 확인</b><p>서버의 규칙이 스프린트를 차단하는 경우를 만듭니다. 요청 비트가 켜져 있어도 서버 속도 상한은 규칙을 따르고, 소유자가 권한 상태로 보정되는지 봅니다.</p></li>
+          </ol>
+          <ul class="source-list">
+            <li><span>CharacterMovementComponent.cpp</span><small>GetMaxSpeed (3606줄) / GetPredictionData_Client (8793줄) / AllocateNewMove (12518줄) / SetMoveFor (12783줄) / CanCombineWith (13107줄) / PrepMoveFor (13322줄) / GetCompressedFlags (13399줄) / UpdateFromCompressedFlags (13424줄)</small></li>
+          </ul>
+          <p class="section-intro">위는 UE 5.9 소스 근거를 따라 만든 학습용 설계와 검증 순서입니다. 샘플의 기존 보행 그래프는 관찰용으로 사용하고, 커스텀 구현 실습은 별도 프로젝트나 복사본에서 진행합니다.</p>
+        </section>
+      </div>
+
+      <footer class="footer"><a href="#stage-selection">단계 선택</a> · <a href="character-movement-overview.html">Character Movement</a> · <a href="index.html">UE 학습 노트 목록</a></footer>
+    </main>
+  </div>
+</body>
+</html>

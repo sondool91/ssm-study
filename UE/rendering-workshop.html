@@ -1,0 +1,212 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>렌더링 실습실 · 프레임부터 그림자까지</title>
+  <link rel="stylesheet" href="assets/study.css">
+  <link rel="stylesheet" href="assets/workshop.css">
+  <link rel="stylesheet" href="assets/viewport-compare.css">
+  <script defer src="assets/viewport-compare.js"></script>
+  <script defer src="assets/study.js"></script>
+  <script defer src="assets/ggx-study.js"></script>
+  <script defer src="assets/workshop.js"></script>
+</head>
+<body data-page="workshop">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="index.html"><span>UE</span> STUDY NOTES</a>
+    <div class="search-wrap"><label class="sr-only" for="article-search">실습 검색</label><input id="article-search" type="search" placeholder="실습 검색 · RHIT, Roughness, WPO, Fence…" autocomplete="off" aria-controls="search-results" aria-expanded="false"><div id="search-results" class="search-results" hidden></div></div>
+    <div class="top-actions"><button type="button" data-theme-toggle>화면 테마</button><button type="button" id="print-button">인쇄</button></div>
+  </div></header>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-label">RENDERING LAB</div>
+      <nav aria-label="실습 목차">
+        <a href="#timing">01 &nbsp; 프레임 시간</a>
+        <a href="#material">02 &nbsp; 재질과 노출</a>
+        <a href="#shadow">03 &nbsp; 그림자 캐시</a>
+        <a href="#compare">A/B 측정표</a>
+        <a href="#commands">04 &nbsp; 렌더 명령</a>
+        <a href="#dispatch">05 &nbsp; GPU 스레드</a>
+      </nav>
+      <div class="side-note"><a href="rendering-programmer.html">렌더링 6단계</a><br><a href="game-math.html#normal-space">법선과 TBN</a><br><a href="cpp-standards.html#culling-layout">C++ 컬링 실습</a><br><a href="../index.html">전체 공부 자료</a></div>
+    </aside>
+    <main class="article" id="main">
+      <header class="hero">
+        <div class="eyebrow">UNREAL ENGINE &nbsp; / &nbsp; GRAPHICS</div>
+        <h1>렌더링 실습실</h1>
+        <p class="lead">숫자 하나를 바꾸기 전에 결과를 먼저 예상해 보세요. 예상이 빗나갔다면 어떤 화면이나 수치를 더 확인해야 할까요?</p>
+        <div class="meta"><span>2026-12-16</span><span>UE 5.9 · Windows · Direct3D 12</span><span>브라우저에서 실행하는 학습 모형</span></div>
+      </header>
+
+      <section class="section" id="timing" data-search data-title="프레임 시간과 FPS · 순간 지연, 프레임 제한" data-keywords="stat unit stat raw unitgraph EMA 50.34 699 Game Draw RHIT GPU hitch 병목 VSync 대기">
+        <div class="eyebrow">01 &nbsp; / &nbsp; FRAME TIME</div>
+        <h2>GPU가 9.22 ms인데 왜 한 프레임은 50.34 ms일까?</h2>
+        <div class="pair">
+          <div><figure class="capture" data-zoom-label="stat unit 수치 확대">
+            <a href="assets/rendering-diagrams/stat-unit-example.png"><img data-focus="3.8 86.1 30.6" width="1563" height="1056" src="assets/rendering-diagrams/stat-unit-example.png" alt="stat unit 캡처. Frame 50.34, Game 7.30, Draw 0.42, GPU 9.22, RHIT 0.69 ms. Draws 699."></a>
+            <figcaption>직접 관찰한 화면입니다. 선택하면 원본이 열립니다.</figcaption>
+          </figure></div>
+          <div class="readout">
+            <strong>50.34 ms <span>≈ 19.86 FPS</span></strong>
+            <p>표시된 프레임 간격을 초당 횟수로 환산하면 <b>1,000 ÷ 50.34</b>입니다. 50 FPS라면 20 ms, 60 FPS라면 약 16.67 ms입니다.</p>
+            <p>Game 7.30, Draw 0.42, RHIT 0.69, GPU 9.22는 서로 겹쳐 진행할 수 있습니다. 측정한 프레임도 어긋날 수 있어요. 네 값을 더하거나 50.34에서 9.22를 빼서 대기 시간을 구할 수 없습니다.</p>
+          </div>
+        </div>
+        <p><b>같은 50.34 ms가 두 상황에서 나올 수 있습니다.</b> UE 5.9의 기본 표시는 직전 표시값 90%와 이번 원시값 10%를 섞습니다. 직전까지 16.67 ms였다면 한 번의 353.37 ms 지연으로도 <code>16.67 × 0.9 + 353.37 × 0.1 = 50.34</code>가 됩니다.</p>
+        <div class="bench">
+          <div class="bar"><div class="choices" role="group" aria-label="모의 프레임 기록"><button data-run="hitch" aria-pressed="true">한 번만 지연</button><button data-run="paced" aria-pressed="false">계속 50.34 ms</button></div><span class="hint">가정한 기록 · 실제 캡처와 구분</span></div>
+          <div class="chart-key"><b>원시값</b><b>화면 표시값</b><span>가로는 경과 프레임, 세로는 ms입니다. 상황에 따라 세로 눈금이 달라집니다.</span></div>
+          <svg id="history" viewBox="0 0 720 222" role="img" aria-label="시작점과 이후 30프레임의 원시값과 표시값을 비교한 그래프"></svg>
+          <label class="slide">경과 프레임 <input id="elapsed" type="range" min="0" max="30" value="1"><output id="elapsed-val" for="elapsed"></output></label>
+          <output class="answer" id="frame-read" for="elapsed"></output>
+        </div>
+        <p>그래프의 시작점은 스크린샷과 표시값만 맞춘 예입니다. 첫 경우에는 다음 프레임부터 실제 간격이 회복돼도 화면 수치는 천천히 내려갑니다. 둘째 경우에는 계속 같은 간격으로 프레임이 끝납니다. <b>한 장으로 60 FPS 유지 여부나 원인을 확정할 수 없습니다.</b></p>
+        <ol class="steps">
+          <li><b>원시값의 모양을 봅니다.</b> <code>stat unitgraph</code>에서 <code>stat raw</code>를 전환해 한 번 튀었는지, 연속해서 높은지 비교합니다. 짧은 구간만 보면 지연의 시작을 놓칠 수 있습니다.</li>
+          <li><b>계속 50 ms 부근이라면</b> <code>t.MaxFPS</code>, <code>r.VSync</code>, 에디터의 <code>r.VSyncEditor</code>와 창 포커스를 확인합니다. 제한·화면 동기화는 후보입니다. Insights에서 실제 대기 구간을 찾습니다.</li>
+          <li><b>한 번 튀었다면</b> 느린 구간을 확대해 Game, Render, RHI, GPU 트랙에서 먼저 길어진 작업과 이를 기다린 스레드를 찾습니다. 로딩이나 첫 PSO 생성이 그 시점과 겹쳤는지도 확인합니다.</li>
+        </ol>
+        <details><summary>Draw 0.42와 Draws 699를 어떻게 읽을까?</summary><p><b>Draw</b>는 CPU 렌더 스레드 시간 지표입니다. <b>Draws</b>는 그리기 호출 수입니다. 오브젝트 하나가 여러 패스에 참여하거나 여러 개가 한 호출로 묶일 수 있습니다. 0.42 ms를 699로 나눠 호출 하나의 비용을 추정하면 안 됩니다. <a href="#commands">렌더 스레드부터 GPU까지 보기</a></p></details>
+        <p class="refs">근거 &nbsp; <span>로컬 UnrealClient.cpp · DrawStat 382–413, 939행</span> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/stat-commands-in-unreal-engine">Epic의 stat 명령</a> · <a href="rendering-programmer.html#capture">Insights와 PIX 캡처 순서</a></p>
+      </section>
+
+      <section class="section" id="material" data-search data-title="재질 진단 · 거칠기 마스크와 노출" data-keywords="PBR GGX ORM sRGB Roughness Metallic Base Color Exposure HDR Tone Mapping TA 가이드">
+        <div class="eyebrow">02 &nbsp; / &nbsp; MATERIAL</div>
+        <h2>거칠기를 절반으로 칠했는데 왜 유광처럼 보일까?</h2>
+        <p>여기서는 한 텍스처의 R에 차폐, G에 거칠기, B에 금속성을 저장하는 <b>ORM</b> 규약을 가정합니다. G에 8비트 값 128을 넣었습니다. 색처럼 sRGB 변환을 거치면 셰이더에 얼마가 전달될까요?</p>
+        <div class="bench">
+          <div class="bar">
+            <div class="choices" role="group" aria-label="구 재질"><button data-metal="1" aria-pressed="true">금속</button><button data-metal="0" aria-pressed="false">비금속</button></div>
+            <button type="button" id="reset-material">처음 값으로</button>
+          </div>
+          <div class="spheres">
+            <figure><strong>선형 마스크</strong><canvas id="linear" width="340" height="340" role="img" aria-label="변환 없이 읽은 거칠기의 구"></canvas><span>G ÷ 255</span><output id="linear-read"></output></figure>
+            <figure><strong>sRGB로 잘못 읽음</strong><canvas id="decoded" width="340" height="340" role="img" aria-label="거칠기를 색으로 변환한 구"></canvas><span>sRGB → 선형</span><output id="decoded-read"></output></figure>
+          </div>
+          <label class="slide">G 채널 <input type="range" min="0" max="255" value="128" id="channel"><output for="channel" id="channel-read"></output></label>
+          <label class="slide">노출 보정 <input type="range" min="-3" max="3" step="0.5" value="0" id="exposure"><output for="exposure" id="exposure-read"></output></label>
+          <output class="answer" for="channel exposure" id="material-read"></output>
+          <details><summary>구의 색을 어떻게 계산했나요?</summary><p>정면에서 본 구의 각 픽셀에 <a href="rendering-programmer.html#material-grid">직접광 GGX 예제</a>를 적용했습니다. 같은 주황색, 세 방향의 백색광을 고정합니다. 선형 광량에 2<sup>EV</sup>를 곱한 뒤 각 채널을 <code>x / (1 + x)</code>로 압축해 sRGB로 표시합니다. UE의 자동 노출, 간접광, 반사 환경, 필름 톤 매퍼는 생략했습니다. 아주 작은 거칠기에서는 계산을 안정시키려고 α의 최솟값을 0.02로 둡니다.</p></details>
+        </div>
+        <p>선형 마스크는 128 ÷ 255 ≈ <b>0.502</b>입니다. 이 값을 sRGB 색으로 해석하면 <code>((0.502 + 0.055) ÷ 1.055) ^ 2.4</code>로 변환돼 <b>약 0.216</b>이 됩니다. <a href="../면접 질문/reference/project-o-rendering.html#materials">면접 연습의 0.214</a>는 입력을 정확히 0.5로 둔 경우입니다.</p>
+        <p><b>먼저 노출만 바꿔 보세요.</b> 두 구의 밝기는 변해도 Roughness 숫자는 유지됩니다. 실제 장면도 재질 입력 → 직접광과 간접광을 계산한 선형 HDR 색 → 노출과 톤 매핑을 거쳐 화면에 보입니다. 이 흐름에서 어느 단계부터 차이가 나는지 확인합니다.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>관찰</th><th>한 번에 한 가지 확인</th><th>다음 판단</th></tr></thead>
+          <tbody>
+            <tr><th>Roughness부터 다름</th><td>상수 0.5로 바꾼 결과와 원래 G 채널을 비교합니다.</td><td>상수에서 정상이라면 채널 연결, sRGB, 기존 노드의 Sampler Type을 확인합니다.</td></tr>
+            <tr><th>하이라이트 방향이 다름</th><td>평평한 탄젠트 공간 법선 (0, 0, 1)을 연결해 World Normal을 비교합니다.</td><td>정상으로 돌아오면 노멀맵 임포트, Y축 규약과 <a href="game-math.html#normal-space">TBN</a>을 봅니다.</td></tr>
+            <tr><th>버퍼는 같고 Lit만 다름</th><td>같은 시점에서 노출을 고정하고 기준 구를 옆에 놓습니다.</td><td>두 물체가 같이 변하면 노출과 광원을, 금속만 어두우면 반사할 주변 환경과 <a href="lessons/0007-lumen-visualization.html">반사 경로</a>를 확인합니다.</td></tr>
+          </tbody>
+        </table></div>
+        <h3>아티스트에게 전달할 예시 · 바닥이 젖어 보이게 하기</h3>
+        <p>빗물 마스크가 흰 영역만 더 매끄럽게 보이도록 <code>Wetness</code>를 인스턴스에 노출합니다. 기본값 0, 범위 0~1로 두고 금속성은 유지합니다. 아래는 마른 바닥의 거칠기가 0.65인 <a href="rendering-programmer.html#hlsl">기존 HLSL 예제</a>에 물기 마스크를 더한 예입니다.</p>
+        <pre><code>float amount = saturate(Wetness * WetMask);
+float finalRoughness = lerp(0.65, 0.15, amount);</code></pre>
+        <p>흰 영역에서 Wetness를 0 → 0.5 → 1로 바꾸면 거칠기는 0.65 → 0.40 → 0.15가 됩니다. 검은 영역은 항상 0.65입니다. 아티스트와 함께 고정 노출로 두 영역을 비교한 후 카메라를 움직여 깜빡임을 봅니다. 다른 채널 규약을 쓰는 에셋은 자동 점검에서 별도로 분류합니다.</p>
+        <p class="refs"><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/using-texture-masks-in-unreal-engine">Epic · 마스크와 sRGB</a> · <a href="https://www.w3.org/TR/css-color-4/#color-conversion-code">W3C · 색 변환식</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/auto-exposure-in-unreal-engine">노출</a> · <a href="rendering-programmer.html#ta-guide">아트 제작 기준</a></p>
+      </section>
+
+      <section class="section" id="shadow" data-search data-title="VSM 캐시 · WPO와 새 페이지" data-keywords="Virtual Shadow Maps 그림자 Depths Projection 라이트 반경 DA 페이지 무효화 캐시">
+        <div class="eyebrow">03 &nbsp; / &nbsp; VIRTUAL SHADOW MAPS</div>
+        <h2>먼 풀의 움직임을 줄이면 그림자도 빨라질까?</h2>
+        <p>그림자의 깊이를 작은 칸에 나눠 저장한다고 생각해 보세요. 한 칸을 <b>페이지</b>라고 합니다. 이번 프레임에 필요한 페이지가 48개이고, 그중 가까운 풀에 6개, 먼 풀에 6개가 걸쳐 있다고 가정합니다. 먼 풀의 변형이 그림자 패스에서도 멈춘다면 몇 칸을 다시 그릴까요?</p>
+        <div class="bench">
+          <div class="bar">
+            <div class="choices" role="group" aria-label="그림자 패스에서 풀 변형"><button data-wpo="both" aria-pressed="true">두 곳 모두 변형</button><button data-wpo="near" aria-pressed="false">가까운 풀만 변형</button></div>
+            <label><input id="pan" type="checkbox"> 카메라 이동으로 새 영역 노출</label>
+          </div>
+          <div class="vsm-labels"><span>가까운 풀</span><span>먼 풀</span><span>오른쪽 경계</span></div>
+          <div id="tiles" role="img"></div>
+          <div class="tile-key"><span>✓ 재사용 가능</span><span>↻ 변형으로 무효화</span><span>+ 새로 요청</span></div>
+          <output class="answer" id="pages-read" aria-live="polite"></output>
+          <p class="hint">칸 위치와 개수는 원리를 설명하기 위한 가정입니다. 전체 요청은 48개로 고정하고, 카메라를 옮기면 오른쪽 한 열이 기존 요청을 대체합니다. 기호는 이 실습의 범례입니다.</p>
+        </div>
+        <p><b>실제 장면에서는 두 원인을 분리하세요.</b> 카메라와 광원을 고정하고 <b>Cached Page</b>에서 같은 구역이 반복 갱신되는지 봅니다. 이어 카메라만 움직여 새로 보인 구역을 확인합니다. 새로 그린 칸이 모두 풀 때문에 무효화된 것은 아닙니다.</p>
+        <div class="split">
+          <div class="note-block"><h3>Shadow Depths가 비싸다면</h3><p>그림자 깊이를 그릴 페이지와 그 안에 들어가는 지오메트리를 봅니다. 실습 A는 거리 제한 없음, B는 예시로 WPO Disable Distance 3,000 cm입니다. 방향광은 클립맵도 관여하므로 먼 풀의 캐시가 실제로 바뀌었는지 따로 봅니다.</p></div>
+          <div class="note-block"><h3>Shadow Projection이 비싸다면</h3><p>화면에서 각 광원의 그림자를 평가하는 영역과 샘플 비용을 봅니다. 겹치는 로컬 라이트 하나의 영향 반경만 줄여 직접광과 그림자 시간을 각각 비교합니다. 필요한 곳의 빛이 사라졌다면 아트팀과 허용 범위를 다시 정합니다.</p></div>
+        </div>
+        <p class="refs"><a href="rendering-programmer.html#vsm-experiment">실제 UE 실험 순서</a> · <a href="rendering-programmer.html#vsm-clipmap-pages">클립맵과 페이지 그림</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/virtual-shadow-maps-in-unreal-engine#gpu-profiling-and-optimization">Epic · VSM 비용 분석</a></p>
+      </section>
+      <section class="section" id="compare" data-search data-title="실측 연습 · A/B 중앙값과 p95 계산" data-keywords="워크시트 통계 그림자 최적화 성능 품질 보고서">
+        <h2>평소에는 빨라졌는데 가끔 더 끊긴다면?</h2>
+        <p>한 줄에 한 프레임씩 <b>Frame, GPU, Shadow Depths, Shadow Projection</b> 순서로 ms를 넣습니다. 첫 두 열만 써도 됩니다. 쉼표, 탭 또는 공백으로 열을 나눕니다. 예제의 20프레임은 백분위 계산을 쉽게 보여 주기 위한 가상 기록입니다.</p>
+        <div class="bench">
+          <div class="bar"><div class="choices"><button id="sample" type="button">연습값 불러오기</button><button type="button" id="clear">입력 비우기</button></div><strong id="origin">입력 대기</strong></div>
+          <div class="split measurements">
+            <label>A · 변경 전<textarea id="series-a" rows="5" spellcheck="false" placeholder="예시 한 줄&#10;16.6, 14.0, 3.2, 1.6"></textarea></label>
+            <label>B · 변경 후<textarea id="series-b" rows="5" spellcheck="false" placeholder="예시 한 줄&#10;15.1, 12.3, 1.7, 1.6"></textarea></label>
+          </div>
+          <div id="statistics" aria-live="polite"></div>
+          <p class="hint">브라우저에서만 계산합니다. 새로고침하면 입력은 사라집니다. 연습값 버튼은 입력칸이 비어 있을 때만 사용할 수 있습니다.</p>
+        </div>
+        <details><summary>20프레임의 p95는 몇 번째 값일까?</summary><p>작은 순서로 정렬해 올림(표본 수 × 0.95)번째 값을 고르는 방식입니다. 20개면 19번째라서 가장 느린 한 프레임은 빠집니다. 중앙값은 10번째와 11번째의 평균입니다. 도구마다 보간법이 다를 수 있으니 전후에 같은 방법을 씁니다. 최대 지연과 타임라인도 따로 보세요.</p></details>
+        <p>실제 비교는 같은 장비, RHI, 해상도, 품질, 카메라 경로를 고정합니다. 워밍업 후 디버그 표시를 끄고 A와 B를 번갈아 여러 번 기록하세요. <b>비용이 줄어도</b> 경계를 지날 때 식생이 갑자기 멈춘다면 적용 거리를 다시 잡습니다. <a href="rendering-programmer.html#case-study">측정 결과와 화질을 한 장으로 정리하기</a></p>
+      </section>
+
+      <section class="section" id="commands" data-search data-title="렌더 스레드에서 GPU까지 · 한 텍스처를 쓰고 읽기" data-keywords="Render Thread RHI RHIT RDG Scene Proxy API DX12 D3D12 Vulkan OpenGL PIX Fence Descriptor Barrier">
+        <div class="eyebrow">04 &nbsp; / &nbsp; RENDER COMMANDS</div>
+        <h2>그리기 명령은 누가 만들고 누가 실행할까?</h2>
+        <ol class="steps">
+          <li><b>Game · CPU</b>에서 물체의 위치가 바뀝니다. 렌더링 쪽은 컴포넌트에 대응하는 <code>FPrimitiveSceneProxy</code> 같은 렌더용 표현을 사용합니다.</li>
+          <li><b>Draw · CPU 렌더 스레드</b>가 시점에서 보이는 물체를 추리고, 그릴 패스와 메시 드로 명령을 준비합니다. RDG(Render Dependency Graph)에 각 패스가 읽고 쓸 리소스를 선언하면 의존 관계를 바탕으로 실행 순서와 필요한 전환을 관리합니다.</li>
+          <li><b>RHIT · CPU의 RHI 스레드</b>는 RHI(Render Hardware Interface) 명령을 그래픽스 API가 실행할 형태로 옮기는 일을 맡습니다. D3D12 백엔드는 명령 목록을 기록해 큐에 제출합니다. 일부 기록과 변환은 워커가 분담할 수 있고 별도 RHI 스레드 사용 여부도 설정에 따라 달라집니다.</li>
+          <li><b>GPU</b>가 제출된 명령을 실행합니다. 기본 삼각형 Draw라면 정점 처리 → 클리핑과 래스터화 → 픽셀 셰이딩 → 깊이·블렌딩에 따른 출력으로 이어집니다. 일부 깊이 검사는 더 일찍 실행될 수 있습니다.</li>
+        </ol>
+        <details><summary>로컬 UE 5.9 소스에서 그리기 명령 찾아보기</summary>
+          <p>일반적인 인덱스 기반 직접 Draw를 기준으로 합니다. 아래는 각 단계의 관찰 지점입니다. 명령을 모아 나중에 제출할 수 있으므로 한 스레드의 연속된 호출 스택으로 해석하지 마세요.</p>
+          <ol class="plain-list">
+            <li><span>RenderGraphBuilder.cpp · 1818행</span>에서 <code>FRDGBuilder::Execute</code>가 등록한 패스들을 처리하는 흐름을 봅니다.</li>
+            <li><span>MeshPassProcessor.cpp · 1334~1353행</span>에서 <code>FMeshDrawCommand::SubmitDrawEnd</code>가 직접 그리는 분기의 <code>DrawIndexedPrimitive</code>를 확인합니다.</li>
+            <li><span>D3D12Commands.cpp · 1254~1281행</span>에서 <code>RHIDrawIndexedPrimitive</code>가 D3D12 명령 목록에 <code>DrawIndexedInstanced</code>를 기록합니다.</li>
+            <li><span>D3D12Submission.cpp · 783행</span>에서 <code>Queue.ExecuteCommandLists</code>로 목록을 제출합니다. <span>WindowsD3D12Device.cpp · 2573~2596행</span>에는 리소스 상주 관리 설정에 따른 경로가 있습니다.</li>
+          </ol>
+        </details>
+        <h3>텍스처 T에 쓴 뒤 다음 패스에서 읽기</h3>
+        <p>첫 패스에서 삼각형을 텍스처 T에 그립니다. 두 번째 패스는 T를 읽어 화면용 백 버퍼에 그립니다. 중간에 상태를 바꾸면 픽셀이 복사될까요? 아래 단계별로 같은 T가 남아 있는지 확인해 보세요.</p>
+        <div class="bench">
+          <div class="choices" role="group" aria-label="그래픽스 처리 단계">
+            <button data-pass="0" aria-pressed="true">1 · 쓰기</button><button data-pass="1" aria-pressed="false">2 · 전환</button><button data-pass="2" aria-pressed="false">3 · 읽기</button><button data-pass="3" aria-pressed="false">4 · 재사용</button>
+          </div>
+          <div id="passes" data-step="0" aria-hidden="true">
+            <div><b>텍스처 T</b><div class="screen"></div><span id="t-state"></span></div>
+            <div class="transfer">→</div>
+            <div><b>백 버퍼</b><div class="screen"></div><span id="bb-state"></span></div>
+          </div>
+          <output class="answer" id="pass-read" aria-live="polite"></output>
+          <p class="hint">한 그래픽스 큐, 단일 샘플, 단일 밉, 기존 방식의 D3D12 전환을 가정합니다. 그림은 명령이 GPU에서 실행된 뒤의 상태입니다. 점선은 아직 그리지 않은 화면입니다.</p>
+        </div>
+        <details><summary>Barrier가 있는데 왜 Fence도 필요할까?</summary><p>Barrier는 앞의 쓰기와 뒤의 읽기가 올바른 상태와 순서로 실행되도록 합니다. CPU가 명령을 기록한 메모리를 바로 덮어써도 된다는 뜻은 아닙니다. 마지막 사용 뒤 큐에 값 7을 Signal했다면 완료 값이 6일 때는 해당 Allocator를 기다리거나 다른 슬롯을 씁니다. 완료 값이 7 이상이고 다른 사용도 끝나면 Reset할 수 있습니다.</p></details>
+        <details><summary>같은 쓰기 → 읽기를 Vulkan과 OpenGL로 설명하면?</summary>
+          <p><b>Vulkan</b>에서는 같은 큐의 일반적인 두 렌더링 구간 사이에 <code>vkCmdPipelineBarrier2</code>로 색 출력 쓰기(COLOR_ATTACHMENT_OUTPUT / COLOR_ATTACHMENT_WRITE)와 프래그먼트 셰이더의 텍스처 읽기(FRAGMENT_SHADER / SHADER_SAMPLED_READ)를 연결합니다. 이미지 레이아웃을 COLOR_ATTACHMENT_OPTIMAL에서 SHADER_READ_ONLY_OPTIMAL로 바꾸고, 디스크립터가 같은 이미지의 올바른 뷰와 읽기 레이아웃을 가리키는지 봅니다.</p>
+          <p><b>OpenGL</b>에서는 T를 FBO에 붙여 그린 다음 다른 출력 프레임버퍼로 바꿔 T를 샘플링합니다. 같은 컨텍스트의 일반적인 연속 Draw를 가정합니다. 같은 이미지에 동시에 읽고 쓰는 피드백이나 셰이더 이미지 쓰기는 별도의 규칙이 적용됩니다.</p>
+        </details>
+        <p><b>PIX에서 확인할 것</b>은 첫 Draw의 RTV와 다음 Draw의 SRV가 가리키는 리소스 ID, 각 시점의 상태, 백 버퍼의 최종 색입니다. 뷰가 서로 달라도 리소스는 같을 수 있습니다. 대기와 병렬 실행은 Timing Capture에서 봅니다.</p>
+        <p class="refs"><a href="rendering-programmer.html#dx12-lab">실제 두 패스 구현 순서</a> · <a href="rendering-programmer.html#dx12-msaa">MSAA 1×·2×·4×·8× 실습</a> · <a href="rendering-programmer.html#anti-aliasing-methods">안티앨리어싱 방식 비교</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/mesh-drawing-pipeline-in-unreal-engine">Epic · Mesh Draw</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/render-dependency-graph-in-unreal-engine">RDG</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/parallel-rendering-overview-for-unreal-engine">RHI</a> · <a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12">Microsoft · Barrier</a> · <a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12commandallocator-reset">Allocator</a> · <a href="https://docs.vulkan.org/guide/latest/synchronization_examples.html">Khronos · Vulkan</a> · <a href="https://registry.khronos.org/OpenGL/specs/gl/glspec46.core.pdf">OpenGL 4.6</a></p>
+      </section>
+      <section class="section" id="dispatch" data-search data-title="GPU 스레드 · Dispatch와 남는 스레드" data-keywords="numthreads Thread Group Wave Warp SV_DispatchThreadID Compute Shader 분기 메모리">
+        <div class="eyebrow">05 &nbsp; / &nbsp; COMPUTE</div>
+        <h2>정점 10개를 처리하는데 왜 스레드 12개를 보낼까?</h2>
+        <p>정점 하나를 스레드 하나가 처리합니다. 셰이더의 <code>numthreads</code>가 한 그룹의 크기를 정하고, CPU는 <code>Dispatch</code>에 그룹 개수를 넘깁니다. 마지막 그룹만 작게 만들 수 없어 필요한 그룹 수를 올림합니다.</p>
+        <div class="bench">
+          <div class="bar">
+            <label>그룹당 스레드 <select id="group-size"><option>4</option><option>8</option><option>16</option></select></label>
+            <button id="reset-threads">10개와 4개로 복원</button>
+          </div>
+          <label class="slide">정점 수<input type="range" id="vertex-count" min="1" max="32" value="10"><output id="vertex-read" for="vertex-count"></output></label>
+          <div id="groups" aria-label="그룹별 전역 스레드 번호"></div>
+          <output class="answer" id="dispatch-result" for="vertex-count group-size"></output>
+          <pre><code id="kernel"></code></pre>
+          <p class="hint">그룹 번호 옆에 묶인 칸들이 한 그룹입니다. ×가 붙은 번호는 범위를 벗어나므로 쓸 수 없습니다. 예제는 1차원 독립 커널이며 그룹 동기화가 없습니다.</p>
+        </div>
+        <p><b>Thread Group</b>은 셰이더에서 정한 협력 단위입니다. <b>Wave</b>는 GPU가 여러 스레드의 명령을 함께 실행하는 단위입니다. 실제 레인 수는 GPU와 셰이더에 따라 다릅니다. 그룹당 4개라고 해서 하드웨어도 4개씩 실행한다고 단정할 수 없습니다.</p>
+        <p>여기서는 연속 번호가 이웃한 정점을 읽습니다. 인덱스가 흩어지면 메모리 접근 효율이 낮아질 수 있고, 같은 Wave 안에서 분기 경로가 갈리면 일부 레인이 쉬는 구간이 생길 수 있습니다. 실제 성능 판단은 같은 결과를 확인한 뒤 GPU 시간과 메모리·분기 지표를 비교합니다.</p>
+        <p class="refs"><a href="rendering-programmer.html#mesh-deformer">메시 디포머에서 Dispatch 뒤 Draw가 읽는 값</a> · <a href="https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/sm5-attributes-numthreads">Microsoft · numthreads</a> · <a href="https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/wavegetlanecount">Wave 크기</a></p>
+      </section>
+      <footer class="footer"><a href="../면접 질문/reference/project-o-rendering.html">면접 질문으로 복습</a> · <a href="../index.html">전체 공부 자료</a></footer>
+    </main>
+  </div>
+</body>
+</html>

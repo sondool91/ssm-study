@@ -1,0 +1,179 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="실습용 stat unit 수치로 CPU 스레드, GPU, 프레임 제한을 구분하고 첫 캡처를 선택합니다.">
+  <title>프레임이 느릴 때 어디부터 볼까? · UE 학습 노트</title>
+  <link rel="stylesheet" href="../assets/study.css">
+  <link rel="stylesheet" href="../assets/lessons.css">
+  <script defer src="../assets/study.js"></script>
+  <script defer src="../assets/lessons.js"></script>
+</head>
+<body data-page="ue-lesson">
+  <a class="skip-link" href="#main">본문 바로 가기</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html"><span>UE</span> STUDY NOTES</a>
+      <div class="search-wrap">
+        <label class="sr-only" for="article-search">실습 검색</label>
+        <input id="article-search" type="search" placeholder="실습 검색…" autocomplete="off" aria-controls="search-results" aria-expanded="false">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+      <div class="top-actions">
+        <button type="button" data-theme-toggle>화면 테마</button>
+        <button type="button" id="print-button">인쇄</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="article lesson-main" id="main">
+    <header class="hero lesson-hero">
+      <p class="eyebrow">렌더링 · 5분 실습</p>
+      <h1>프레임이 느릴 때 어디부터 볼까?</h1>
+      <p class="lead">Frame, Game, Draw, RHIT, GPU 수치를 보고 지연의 후보와 첫 캡처를 고를 수 있어요.</p>
+    </header>
+
+    <section class="section" id="lesson-concept" data-search data-title="프레임 시간에서 조사할 후보를 고른다" data-keywords="stat unit stat gpu Unreal Insights ProfileGPU Frame Game Draw Draws RHIT RHI 스레드 평활화 stat raw Render Thread Game Thread GPU CPU 프레임 ms 병목 타이밍 프레임 제한 VSync">
+      <h2>프레임 시간에서 조사할 후보를 고른다</h2>
+      <p><code>stat unit</code>에서 <strong>Frame</strong>은 한 프레임에 걸린 시간입니다. 60 FPS를 목표로 하면 한 프레임에 쓸 수 있는 시간은 <code>1000 ÷ 60 ≈ 16.67 ms</code>입니다.</p>
+      <div class="lesson-board">
+        <div class="note-block">
+          <h3>CPU에서 준비하는 일</h3>
+          <p><strong>Game</strong>은 게임 로직, <strong>Draw</strong>는 렌더 스레드가 그릴 대상과 패스를 준비하는 시간 등을 보여 줍니다. <strong>RHIT</strong>는 RHI(Render Hardware Interface) 스레드의 시간입니다. 이 스레드는 그래픽 API 명령 기록과 제출에 관여합니다.</p>
+        </div>
+        <div class="note-block">
+          <h3>GPU에서 실행하는 일</h3>
+          <p><strong>GPU</strong>는 그래픽 장치에서 처리한 시간입니다. <strong>Draws</strong>의 단위는 호출 횟수입니다. 메시 하나도 깊이, 그림자 등 여러 패스에 참여할 수 있으므로 이 수치로 메시 개수나 CPU 시간을 알 수는 없습니다.</p>
+        </div>
+      </div>
+      <p>CPU가 다음 프레임을 준비할 때 GPU는 이전 프레임을 그릴 수 있습니다. 각 시간을 더하지 말고, 같은 조건에서 <strong>Frame과 함께 늘어나는 항목</strong>부터 조사하세요. 프레임 제한이나 동기화 대기가 있으면 가장 긴 항목보다 Frame이 훨씬 길 수도 있습니다. <a href="https://dev.epicgames.com/documentation/unreal-engine/stat-commands-in-unreal-engine">Epic · Stat Commands</a></p>
+      <details>
+        <summary>한 번 끊겼는데 수치가 천천히 내려오는 이유</summary>
+        <p>로컬 UE 5.9.0은 Frame을 표시할 때 직전 표시값을 90%, 새 측정값을 10% 반영합니다. 이 방식을 지수 이동 평균이라고 합니다. 예를 들어 직전 표시값이 16 ms라면 다음과 같습니다.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">시점</th><th scope="col">측정값</th><th scope="col">표시값 계산</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">한 번 끊김</th><td>56 ms</td><td>16 × 0.9 + 56 × 0.1 = <strong>20 ms</strong></td></tr>
+            <tr><th scope="row">바로 다음 프레임</th><td>16 ms</td><td>20 × 0.9 + 16 × 0.1 = <strong>19.6 ms</strong></td></tr>
+          </tbody>
+        </table></div>
+        <p>한 프레임의 급등인지 지속적인 지연인지 보려면 <code>stat unitgraph</code>를 켜고 <code>stat raw</code>로 그래프의 원시 값을 확인하세요. 같은 구간을 Timing Insights에서 열면 계산 구간과 대기를 구분할 수 있습니다. <span>로컬 UnrealClient.cpp · RawFrameTime과 FrameTimes</span></p>
+      </details>
+    </section>
+
+    <section class="section" id="lesson-workbench" data-search data-title="수치를 보고 첫 캡처 고르기" data-keywords="stat unit stat gpu Unreal Insights ProfileGPU Frame Game Draw Draws RHIT RHI 스레드 평활화 stat raw Render Thread Game Thread GPU CPU 프레임 ms 병목 타이밍 프레임 제한 VSync">
+      <h2>수치를 보고 첫 캡처 고르기</h2>
+      <p>상황을 고르고 답을 먼저 예측한 뒤 해설을 확인해 보세요.</p>
+      <noscript><p>상황을 바꾸고 해설을 보려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+      <div data-lesson-workbench>
+        <div class="lesson-controls lesson-print-hide">
+          <label for="lesson-scenario">연습 상황</label>
+          <select id="lesson-scenario" data-lesson-select>
+            <option value="game">캐릭터가 늘어날 때</option>
+            <option value="draw">메시가 늘어날 때</option>
+            <option value="gpu">해상도를 높였을 때</option>
+            <option value="cap">60 FPS에 고정된 장면</option>
+          </select>
+        </div>
+        <section data-lesson-scenario="game">
+              <h3>캐릭터가 늘어날 때</h3>
+              <p>한산한 장면과 같은 카메라로 비교했습니다. 캐릭터가 늘자 Game만 뚜렷하게 증가했고, 프레임 제한은 꺼 둔 상태입니다.</p>
+              <pre class="lesson-readout" aria-label="실습용 stat unit 수치">Frame 23.4 ms
+Game  22.8 ms
+Draw   8.0 ms
+GPU    9.1 ms</pre>
+              <form class="lesson-quiz" data-lesson-quiz data-answer="game">
+                <fieldset>
+                  <legend>Unreal Insights에서 먼저 열 트랙은 어디일까요?</legend>
+                  <label><input type="radio" name="prediction" value="gpu"> GPU 이벤트 트랙</label>
+                  <label><input type="radio" name="prediction" value="draw"> 렌더 스레드 트랙</label>
+                  <label><input type="radio" name="prediction" value="game"> 게임 스레드 트랙</label>
+                </fieldset>
+                <button type="submit" data-lesson-check disabled>결과와 해설 보기</button>
+                <p class="lesson-verdict" data-lesson-verdict role="status"></p>
+                <div class="lesson-feedback" data-lesson-feedback hidden>
+                  <p>Game 시간이 Frame에 가깝고 캐릭터 수에 따라 증가했습니다. 같은 구간의 GameThread에서 Tick, 이동, AI 등 비용이 늘어난 타이머와 대기 이벤트를 비교해 보세요.</p>
+                </div>
+              </form>
+            </section>
+        <section data-lesson-scenario="draw" hidden>
+              <h3>메시가 늘어날 때</h3>
+              <p>카메라와 출력 해상도를 고정하고 작은 메시 수만 늘렸습니다. Draw가 약 7 ms 올라갔고, Game과 GPU는 거의 그대로입니다.</p>
+              <pre class="lesson-readout" aria-label="실습용 stat unit 수치">Frame 21.0 ms
+Game   8.0 ms
+Draw  20.3 ms
+GPU    8.6 ms</pre>
+              <form class="lesson-quiz" data-lesson-quiz data-answer="draw">
+                <fieldset>
+                  <legend>Unreal Insights에서 먼저 열 트랙은 어디일까요?</legend>
+                  <label><input type="radio" name="prediction" value="draw"> 렌더 스레드 트랙</label>
+                  <label><input type="radio" name="prediction" value="game"> 게임 스레드 트랙</label>
+                  <label><input type="radio" name="prediction" value="gpu"> GPU 이벤트 트랙</label>
+                </fieldset>
+                <button type="submit" data-lesson-check disabled>결과와 해설 보기</button>
+                <p class="lesson-verdict" data-lesson-verdict role="status"></p>
+                <div class="lesson-feedback" data-lesson-feedback hidden>
+                  <p>Draw가 Frame에 가깝고 메시 수에 따라 커졌습니다. RenderThread의 가시성 처리와 드로우 준비 구간을 후보로 두고 CPU 작업 시간이 늘었는지, 다른 스레드를 기다리는 시간인지 타임라인에서 확인하세요.</p>
+                </div>
+              </form>
+            </section>
+        <section data-lesson-scenario="gpu" hidden>
+              <h3>해상도를 높였을 때</h3>
+              <p>같은 카메라와 장면에서 렌더 해상도만 올렸습니다. GPU와 Frame이 함께 늘었고, 해상도를 원상복구하니 둘 다 다시 내려갔습니다.</p>
+              <pre class="lesson-readout" aria-label="실습용 stat unit 수치">Frame 22.4 ms
+Game   6.6 ms
+Draw   7.1 ms
+GPU   21.8 ms</pre>
+              <form class="lesson-quiz" data-lesson-quiz data-answer="gpu">
+                <fieldset>
+                  <legend>비용이 늘어난 렌더링 패스를 보려면 무엇을 먼저 열까요?</legend>
+                  <label><input type="radio" name="prediction" value="game"> GameThread 타이밍</label>
+                  <label><input type="radio" name="prediction" value="gpu"> GPU 패스 타이밍</label>
+                  <label><input type="radio" name="prediction" value="draw"> RenderThread 타이밍</label>
+                </fieldset>
+                <button type="submit" data-lesson-check disabled>결과와 해설 보기</button>
+                <p class="lesson-verdict" data-lesson-verdict role="status"></p>
+                <div class="lesson-feedback" data-lesson-feedback hidden>
+                  <p>해상도에 반응해 GPU 시간이 증가했습니다. GPU 프로파일러나 Insights의 GPU 타이밍으로 두 해상도에서 패스 비용을 비교해 어떤 패스가 차이를 만드는지 찾으세요.</p>
+                </div>
+              </form>
+            </section>
+        <section data-lesson-scenario="cap" hidden>
+              <h3>60 FPS에 고정된 장면</h3>
+              <p>여러 장면에서 Frame이 계속 16.67 ms 부근에 머뭅니다. 다른 수치는 모두 그보다 낮고, 현재 실행의 프레임 제한 설정은 아직 확인하지 않았습니다.</p>
+              <pre class="lesson-readout" aria-label="실습용 stat unit 수치">Frame 16.67 ms
+Game   5.3 ms
+Draw   5.9 ms
+GPU    7.4 ms</pre>
+              <form class="lesson-quiz" data-lesson-quiz data-answer="limit">
+                <fieldset>
+                  <legend>가장 먼저 무엇을 확인할까요?</legend>
+                  <label><input type="radio" name="prediction" value="shadow"> 그림자 계산 비용</label>
+                  <label><input type="radio" name="prediction" value="tick"> 캐릭터 이동 비용</label>
+                  <label><input type="radio" name="prediction" value="limit"> 프레임 제한 설정</label>
+                </fieldset>
+                <button type="submit" data-lesson-check disabled>결과와 해설 보기</button>
+                <p class="lesson-verdict" data-lesson-verdict role="status"></p>
+                <div class="lesson-feedback" data-lesson-feedback hidden>
+                  <p>약 16.67 ms에서 일정하다면 프레임 제한이나 VSync 대기를 확인할 차례입니다. 같은 장면에서 제한과 동기화 설정을 확인한 뒤 다시 측정하세요. 이 숫자만으로 특정 스레드나 GPU 패스를 병목으로 확정하기 어렵습니다.</p>
+                </div>
+              </form>
+            </section>
+      </div>
+    </section>
+
+    <section class="section" id="lesson-review" data-search data-title="복습과 참고 자료">
+      <h2>복습과 참고 자료</h2>
+      <p><strong>한 줄 복습</strong> 같은 장면에서 변수 하나만 바꾼 뒤, 늘어난 타이밍과 대응하는 트랙 또는 GPU 패스를 확인하세요. GPU가 10 ms 안에 끝났는데도 Frame이 50 ms라면, 전후 프레임과 대기 구간을 확인하세요. <a href="https://dev.epicgames.com/documentation/unreal-engine/stat-commands-in-unreal-engine">Epic · Stat Commands</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/timing-insights-in-unreal-engine">Epic · Timing Insights</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/graphics-programming-overview-for-unreal-engine">Epic · Graphics Programming Overview</a></p>
+      <nav class="lesson-next" aria-label="관련 공부 페이지">
+        <a href="0005-tsr-history.html">이전 · TSR과 히스토리</a>
+        <a href="../rendering-workshop.html#timing">Frame 50.34 ms 사례 분석</a>
+        <a href="../rendering-programmer.html#capture">렌더링 페이지의 프레임 캡처</a>
+        <a href="0007-lumen-visualization.html">다음 · Lumen 시각화</a>
+        <a href="../index.html">UE 학습 노트 목록</a>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>

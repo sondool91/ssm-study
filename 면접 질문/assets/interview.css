@@ -1,0 +1,66 @@
+﻿/* Interview layouts extend the reusable study theme. */
+.question-shortcuts { display: flex; flex-wrap: wrap; gap: .5rem .75rem; padding: 0; list-style: none; }
+.question-shortcuts a { display: block; padding: .4rem .65rem; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+.practice-toolbar { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; margin: 1rem 0; }
+.practice-toolbar button { border: 1px solid var(--line); border-radius: 7px; color: var(--text); background: var(--paper); padding: .45rem .8rem; cursor: pointer; }
+.practice-toolbar button:hover { background: var(--soft); }
+.practice-toolbar button:disabled { opacity: .65; cursor: default; }
+.practice-clock { font-variant-numeric: tabular-nums; min-width: 3.2em; margin-inline: .25rem; }
+.question-card { padding: 1.15rem 1.3rem; margin: 1rem 0; scroll-margin-top: 140px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.question-card > h3 { margin: 0 0 .5rem; }
+.question-card > p { margin: .55rem 0; }
+.question-basis { color: var(--muted); font-size: .9rem; }
+.question-card details { background: var(--bg); margin: .85rem 0 .55rem; }
+.question-card details h4 { margin-bottom: .25rem; }
+.question-card blockquote { margin: .8rem 0; padding: 0 .8rem; border-left: 3px solid var(--accent); }
+.question-card blockquote p { margin: .55rem 0; }
+.question-card .recall-keywords { font-size: .9375rem; color: var(--muted); }
+.question-card .followup-answer { margin-top: .35rem; }
+.practice-mark { display: inline-flex; gap: .55rem; align-items: baseline; font-size: .9rem; }
+.practice-mark input { accent-color: var(--accent); }
+.practice-progress { font-size: .95rem; margin: .7rem 0; }
+.lesson-ref-link { margin: .9rem 0; }
+.reference-track { list-style: decimal; padding-inline-start: 1.5rem; }
+.reference-track li { padding: .25rem 0; }
+@media (max-width: 650px) {
+  .question-card { padding: .85rem .95rem; }
+  .question-card details { padding: .7rem .8rem; }
+  .question-card blockquote { padding-inline-end: 0; }
+}
+@media print {
+  .practice-toolbar, .practice-mark, .question-shortcuts, .practice-progress { display: none !important; }
+  .question-card, .question-card details { padding: .25rem .55rem; background: #fff; }
+  .question-card { break-inside: auto; }
+  .question-card > h3, .question-card summary { break-after: avoid; }
+}
+
+.frame-sequence, .pass-plot { max-width: 47rem; padding: 1.2rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--paper); font-variant-numeric: tabular-nums; }
+.frame-sequence div { display: grid; grid-template-columns: 1.2rem repeat(5, 1fr); gap: .5rem; text-align: center; align-items: center; }
+.frame-sequence div + div { margin-top: .5rem; }
+.frame-sequence span { background: var(--soft); border-radius: .4rem; padding: .3rem; }
+.frame-sequence .outlier { outline: solid 2px var(--accent); color: var(--accent); font-weight: bold; }
+.pass-plot h3 { font-size: 1rem; }
+.pass-plot div + h3 { margin-top: 1.2rem; }
+.pass-plot div { display: grid; grid-template-columns: 4em minmax(0,1fr) 4em; align-items: center; gap: .65rem; font-size: .95rem; }
+.pass-plot i { display: block; border-radius: .18rem; overflow: hidden; background: var(--soft); }
+.pass-plot i::before { content: ""; display: block; width: var(--length); height: .8rem; background: var(--muted); }
+.pass-plot div + div i::before { background: var(--accent); }
+.pass-plot b { text-align: right; }
+@media (max-width: 480px) {
+  .frame-sequence, .pass-plot { padding: .8rem; }
+  .frame-sequence div { gap: .3rem; }
+}
+@media print { .pass-plot, .frame-sequence { print-color-adjust: exact; break-inside: avoid; } }
+
+.weight-example { max-width: 38rem; margin: 1rem 0; }
+.weight-strip { display: grid; grid-template-columns: 3fr 5fr 2fr; border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; margin: .65rem 0; font-variant-numeric: tabular-nums; }
+.weight-strip span { display: grid; text-align: center; align-content: center; padding-block: .4rem; background: var(--paper); font-size: clamp(.7rem, 3.25vw, .95rem); }
+.weight-strip span + span { border-left: 1px solid var(--line); }
+.weight-strip .selected { background: var(--accent); color: var(--paper); }
+#weight-controls label { font-size: .9rem; }
+#weight-controls input { width: 100%; margin: .5rem 0; accent-color: var(--accent); }
+#weight-controls output { display: block; color: var(--accent); font-weight: bold; }
+@media print {
+  #weight-controls { display: none; }
+  .weight-strip .selected { color: var(--text); background: var(--paper); }
+}

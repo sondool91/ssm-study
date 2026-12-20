@@ -1,0 +1,313 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Unreal Engine 5.9에서 World Partition, Landscape, Mesh Terrain, Procedural Content Generation으로 산길과 광산이 있는 오픈월드를 구성합니다.">
+  <title>오픈월드 만들기 · UE 학습 노트</title>
+  <link rel="stylesheet" href="assets/study.css">
+  <script defer src="assets/study.js"></script>
+  <style>
+    .article { word-break: keep-all; overflow-wrap: anywhere; }
+    .article .badge { max-width: 100%; white-space: normal; }
+    .world-roles { margin: 22px 0; }
+    .world-roles h3 { margin-top: 0; }
+    .world-roles p:last-child, .world-note p:last-child { margin-bottom: 0; }
+    .world-figure { margin: 22px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+    .world-figure a, .world-figure img { display: block; }
+    .world-figure a:focus-visible { outline-offset: -4px; }
+    .world-figure img { width: 100%; height: auto; }
+    .world-figure figcaption { padding: 12px 15px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+    .world-table th, .world-table td { white-space: normal; min-width: 0; }
+    .world-table th:first-child { width: 26%; }
+    @media (max-width: 760px) { .world-table th, .world-table td { padding: 8px 10px; } }
+    @media print { .world-figure { break-inside: avoid; } }
+  </style>
+</head>
+<body data-page="open-world">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="index.html"><span>UE</span> STUDY NOTES</a>
+    <div class="search-wrap">
+      <label class="sr-only" for="article-search">오픈월드 문서 검색</label>
+      <input id="article-search" type="search" placeholder="검색 · 스트리밍, 광산, Landscape, PCG…" autocomplete="off" aria-controls="search-results" aria-expanded="false">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <div class="top-actions"><button type="button" data-theme-toggle aria-label="어두운 화면으로 전환">화면 테마</button><button type="button" id="print-button">인쇄</button></div>
+  </div></header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="문서 목차">
+      <nav aria-label="오픈월드 만들기 목차">
+        <a href="#overview">한눈에 보기</a>
+        <a href="#world-partition">World Partition</a>
+        <a href="#hlod">HLOD · 원경 프록시</a>
+        <a href="#destructible-hlod">Destructible HLOD</a>
+        <a href="#landscape">Landscape</a>
+        <a href="#mesh-terrain">Mesh Terrain · 지형 편집</a>
+        <a href="#mesh-partition">Mesh Partition · 섹션과 빌드</a>
+        <a href="#rvt">RVT · 지형과 바위의 경계</a>
+        <a href="#pcg">PCG · 규칙과 그래프</a>
+        <a href="#pcg-generation">PCG · 생성 시점과 저장</a>
+        <a href="#optimization">스트리밍과 상세도</a>
+        <a href="#practice">산길과 광산 실습</a>
+        <a href="#sources">공식 자료</a>
+      </nav>
+      <div class="side-note"><a href="nanite-lumen.html#nanite">Nanite 동작 원리</a><br><a href="index.html">← 전체 학습 문서</a></div>
+    </aside>
+
+    <main class="article" id="main">
+      <header class="hero">
+        <h1>오픈월드 만들기</h1>
+        <p class="lead">마을에서 산길을 따라 광산으로 들어가는 월드를 예로 듭니다. 산과 들, 광산의 천장과 바닥, 숲을 만드는 방법부터 플레이어가 이동할 때 무엇을 불러오는지까지 살펴봅니다.</p>
+        <div class="meta"><span class="badge">Unreal Engine 5.9</span><span>World Partition · Landscape · Mesh Terrain · PCG</span><span>2026-12-02</span></div>
+      </header>
+
+      <section class="section" id="overview" data-search data-title="오픈월드 제작 도구 네 가지 한눈에 보기" data-keywords="오픈월드 Open World 월드 파티션 랜드스케이프 메시 지형 절차적 콘텐츠 생성 규칙 숲 광산">
+        <h2>한눈에 보기</h2>
+        <div class="split world-roles">
+          <div class="note-block"><h3>World Partition</h3><p>플레이어가 마을에서 광산 쪽으로 이동할 때 <strong>어느 구역을 불러올지</strong> 관리합니다.</p></div>
+          <div class="note-block"><h3>Landscape</h3><p>높이맵(Heightmap)을 바탕으로 산과 평지처럼 <strong>넓게 이어지는 지표면</strong>을 만듭니다.</p></div>
+          <div class="note-block"><h3>Mesh Terrain</h3><p>삼각형 메시를 편집해 지표 아래의 <strong>광산 천장·벽·바닥</strong>이나 돌출 절벽을 만듭니다.</p></div>
+          <div class="note-block"><h3>Procedural Content Generation(PCG)</h3><p>표면의 위치와 경사를 읽고 <strong>나무와 바위를 배치하는 규칙</strong>을 실행합니다.</p></div>
+        </div>
+        <figure class="world-figure">
+          <a href="assets/open-world/world-layout.png" aria-label="오픈월드 학습 그림 원본 열기"><img src="assets/open-world/world-layout.png" alt="위에서 본 월드에서 플레이어 주변 셀이 로드되고 산길 옆에 PCG 숲이 배치됩니다. 단면에서는 Landscape 입구가 Mesh Terrain으로 만든 광산의 천장, 벽, 바닥으로 이어집니다." width="1440" height="1152" decoding="async"></a>
+          <figcaption>학습용 구성도. 위에서 보면 로드할 구역과 숲의 배치가, 옆에서 보면 지표면과 굴의 연결이 보입니다. 그림을 누르면 원본이 열립니다.</figcaption>
+        </figure>
+      </section>
+
+      <section class="section" id="world-partition" data-search data-title="World Partition · 런타임 셀, 스트리밍 소스, Data Layer, HLOD" data-keywords="WorldPartition 월드파티션 런타임 격자 Runtime Grid Streaming Source Is Spatially Loaded Enable Streaming Runtime Data Layer Hierarchical Level of Detail HLOD wp.Runtime.ToggleDrawRuntimeHash2D">
+        <h2>World Partition은 구역을 불러옵니다</h2>
+        <p class="section-intro"><a href="lessons/0004-world-partition-grid.html">3분 실습 · 스트리밍 소스 주변 셀 예측</a></p>
+        <p>World Partition은 레벨을 스트리밍할 수 있는 셀(Cell)로 나눕니다. 플레이어 컨트롤러 같은 <strong>스트리밍 소스(Streaming Source)</strong>를 기준으로 주변 셀에 들어 있는 액터를 로드하고, 범위에서 벗어난 셀은 필요에 따라 내립니다. 예를 들어 산길을 걸으면 마을 쪽 셀이 범위에서 벗어나고 광산 쪽 셀이 들어옵니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partition-in-unreal-engine">Epic · World Partition</a></p>
+        <ul class="plain-list">
+          <li><strong>Is Spatially Loaded</strong>가 켜진 액터는 스트리밍 소스의 범위와 소속 데이터 레이어의 상태를 따릅니다. 월드 설정의 <strong>Enable Streaming</strong>도 함께 확인합니다.</li>
+          <li><strong>런타임 데이터 레이어(Runtime Data Layer)</strong>는 광산 개방 퀘스트처럼 게임 상태에 맞춰 액터 그룹의 로드나 활성화를 제어합니다. 광산 입구의 잠금 연출처럼 구역 안에서 조건이 추가될 때 쓰는 기능이에요.</li>
+          <li><a href="#hlod"><strong>계층형 상세도(Hierarchical Level of Detail, HLOD)</strong></a>를 빌드하면 원본 셀이 내려간 구역의 건물이나 숲을 멀리서 프록시로 볼 수 있습니다.</li>
+        </ul>
+        <p><strong>확인할 화면</strong> <strong>Window → World Partition → World Partition Editor</strong>에서 수동으로 로드한 작업 구역을 살펴봅니다. 에디터에서 플레이(Play in Editor, PIE)를 시작한 뒤에는 <code>wp.Runtime.ToggleDrawRuntimeHash2D</code>로 런타임 셀을 보고, 이동하면서 어떤 구역이 바뀌는지 확인합니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partition-data-layers-in-unreal-engine">Epic · Data Layers</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partition-hierarchical-level-of-detail-in-unreal-engine">Epic · HLOD</a></p>
+      </section>
+
+      <section class="section" id="hlod" data-search data-title="HLOD · 프록시 구성, 빌드와 원경 전환" data-keywords="Hierarchical Level of Detail HLOD 계층형 상세도 원경 프록시 Proxy HLOD Partition HLOD Layer HLODLayer_Instanced HLODLayer_Merge HLODLayer_Merged Instancing Merged Mesh Simplified Mesh Parent Layer Runtime Hash Set Cell Size Loading Range Build HLODs ExternalActors Draw Call wp.Runtime.HLOD">
+        <h2>HLOD · 멀리 있는 구역을 프록시로 보여주기</h2>
+        <p><strong>계층형 상세도(Hierarchical Level of Detail, HLOD)</strong>는 멀리서 볼 구역의 대체물인 <strong>프록시(Proxy)</strong>를 빌드합니다. 같은 원본 셀 안에서도 마을 건물과 나무에 다른 HLOD Layer를 지정하면, 각각의 프록시를 만들 수 있어요. 여러 액터를 더 적은 렌더링 단위로 묶으면 드로우 콜(Draw Call)도 줄일 수 있습니다.</p>
+        <div class="table-wrap world-table">
+          <table>
+            <caption class="sr-only">World Partition의 원본과 HLOD 프록시 설정</caption>
+            <thead><tr><th scope="col">설정</th><th scope="col">하는 일</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Main Partition</th><td>원본 집과 나무가 들어갈 셀과 로드 범위를 정합니다.</td></tr>
+              <tr><th scope="row">HLOD Layer</th><td><strong>어떤 프록시를 만들지</strong> 정하는 에셋입니다. <strong>Instancing</strong>은 반복되는 나무를 인스턴스 묶음으로 만들고, <strong>Merged Mesh</strong>는 여러 메시를 합칩니다. <strong>Simplified Mesh</strong>는 합친 형상의 삼각형도 줄입니다.</td></tr>
+              <tr><th scope="row">HLOD Partition</th><td><strong>완성된 프록시를 어떻게 스트리밍할지</strong> 정합니다. UE 5.9의 <strong>Runtime Hash Set</strong>에서는 월드 설정의 <strong>Runtime Partitions → HLOD Partitions</strong>에서 <strong>HLOD Layers To Include</strong>로 레이어를 연결하고, <strong>Partition Layer</strong>에서 셀 크기와 로드 범위를 설정합니다.</td></tr>
+              <tr><th scope="row">Parent Layer</th><td>만들어진 프록시를 다시 묶어, 더 먼 거리에서 볼 프록시를 만드는 데 씁니다.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>에셋 이름과 Layer Type</strong> 엔진의 <code>HLODLayer_Instanced</code>는 <strong>Instancing</strong> 방식으로 같은 나무 메시를 인스턴스 묶음으로 표현합니다. <code>HLODLayer_Merge</code>처럼 이름 붙인 에셋은 <strong>Layer Type</strong>이 <strong>Merged Mesh</strong>일 때 집의 벽·지붕처럼 서로 다른 메시를 원경용 프록시 메시 하나로 합칩니다. UE 5.9에 들어 있는 이 방식의 템플릿 에셋 이름은 <code>HLODLayer_Merged</code>입니다.</p>
+        <p><strong>빌드와 저장</strong> 대상 액터에 HLOD Layer를 지정하고, <strong>Build</strong> 메뉴의 <strong>World Partition</strong> 섹션에서 <strong>Build HLODs</strong>를 실행한 뒤 저장합니다. 일반적인 World Partition 맵에서 HLOD 액터와 생성한 프록시 리소스는 <code>Content/__ExternalActors__/…</code> 아래 맵의 외부 액터 패키지에 저장됩니다.</p>
+        <p><strong>산길에서 마을에 접근하면</strong> 로드된 HLOD 프록시가 먼저 보이고, 원본 셀이 화면에 표시되면 해당 프록시가 숨겨집니다. 원본 셀이 메모리에 로드된 뒤에도 화면에 표시되기 전까지 프록시가 보일 수 있어요. 플레이 중 <code>wp.Runtime.HLOD 0</code>과 <code>wp.Runtime.HLOD 1</code>로 껐다 켜며 원경을 비교할 수 있습니다.</p>
+        <p><a href="https://dev.epicgames.com/documentation/unreal-engine/world-partition-hierarchical-level-of-detail-in-unreal-engine">Epic · HLOD Layer와 빌드</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/FRuntimePartitionHLODSetup">Epic · Runtime Hash Set의 HLOD 설정</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/one-file-per-actor-in-unreal-engine">Epic · One File Per Actor 저장 방식</a> · <a href="#destructible-hlod">프록시에 파괴 상태 적용</a></p>
+      </section>
+
+      <section class="section" id="destructible-hlod" data-search data-title="Destructible HLOD · 원거리 프록시의 벽 파괴 상태" data-keywords="Destructible HLOD DestructibleHLOD 파괴 가능한 HLOD 벽 파괴 Merged Mesh 프록시 포트나이트 Fortnite Proxy LOD Vertex Color 정점 색 렌더 타깃 InstanceVisibilityTexture HLOD Modifier Class HLODModifierMeshDestruction DestroyInHLOD EnableInstanceDestroying">
+        <h2>Destructible HLOD · 멀리서도 부서진 벽이 사라지게</h2>
+        <p>마을 집의 <strong>벽 B</strong>를 가까이서 부순 뒤 산길로 물러난다고 생각해 보세요. 일반 <strong>Merged Mesh</strong> 프록시는 빌드 당시의 벽이 합쳐진 상태라, 원본 셀이 숨겨지면 벽 B가 다시 보일 수 있습니다. <strong>Destructible HLOD</strong>는 원본 액터의 파괴 상태를 프록시에도 반영해, 합쳐진 메시에서 해당 벽만 숨깁니다.</p>
+        <figure class="world-figure">
+          <a href="assets/open-world/destructible-hlod.png" aria-label="Destructible HLOD 비교 그림 원본 열기"><img src="assets/open-world/destructible-hlod.png" alt="근거리 원본에서 벽 B를 부수고 멀어지면 일반 병합 프록시에서는 벽이 다시 보일 수 있습니다. Destructible HLOD에서는 파괴 상태를 반영해 벽 B가 숨겨집니다." width="1440" height="850" loading="lazy" decoding="async"></a>
+          <figcaption>학습용 개념 그림. 같은 집을 근거리에서 봤을 때와 두 종류의 원경 프록시로 봤을 때를 비교합니다. 그림을 누르면 원본이 열립니다.</figcaption>
+        </figure>
+        <p>Epic이 공개한 <strong>2018년 포트나이트 배틀로얄의 중거리 HLOD</strong>는 다음 순서로 동작했습니다.</p>
+        <ol class="plain-list">
+          <li><strong>빌드에서 벽 ID 기록</strong> 벽과 바닥을 합칠 때 프록시의 정점 색(Vertex Color)에 원본 조각의 ID를 담습니다.</li>
+          <li><strong>가까이서 벽 B 파괴</strong> 게임 로직이 원본 벽의 렌더링과 충돌을 끕니다. 캐릭터는 그 자리를 지나갈 수 있어요.</li>
+          <li><strong>파괴 상태 기록</strong> 벽 B가 부서지는 순간, 렌더 타깃(Render Target)에서 벽 B에 해당하는 텍셀(텍스처의 한 칸)을 <code>0</code>으로 바꿉니다.</li>
+          <li><strong>멀어져 HLOD로 전환</strong> 프록시 머티리얼이 벽 ID로 텍셀을 읽습니다. 값이 <code>0</code>인 벽 B의 정점을 한 점에 모아 화면에서 숨깁니다.</li>
+        </ol>
+        <p>이 텍스처는 벽마다 화면에 보일지를 기록하는 마스크처럼 쓰입니다. 프록시에 충돌까지 합친 경우에는 벽 B의 충돌도 따로 갱신해야 합니다. <a href="https://www.unrealengine.com/tech-blog/an-in-depth-look-at-unreal-engine-4-20-s-proxy-lod-tool?lang=en-US">Epic · Fortnite의 Proxy LOD와 파괴 상태 처리</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/world-partition-hierarchical-level-of-detail-in-unreal-engine">Epic · HLOD 충돌 병합 설정</a></p>
+        <details>
+          <summary>UE 5.9에서는 어떤 부분을 연결할까?</summary>
+          <p>빌드에서는 HLOD Layer의 <strong>HLOD Modifier Class</strong>에 <code>UWorldPartitionHLODModifierMeshDestruction</code>을 사용하는 경로가 있습니다. 수정자는 <strong>파괴 인터페이스를 구현한 원본 액터</strong>와 프록시의 형상을 연결합니다. 병합 메시에는 <code>EnableInstanceDestroying</code>이 켜진 프록시 머티리얼을 연결합니다.</p>
+          <p>플레이 중에는 서버가 파괴를 확정하면, 원본 액터를 제거하기 전에 <code>DestroyInHLOD</code>로 상태를 전달합니다. <code>UWorldPartitionDestructibleHLODComponent</code>는 그 상태를 복제하고, 클라이언트는 병합 메시의 가시성 텍스처나 해당 인스턴스의 표시를 갱신합니다. <span>UE 5.9 소스 · 빌드와 머티리얼 연결</span> · <span>UE 5.9 소스 · 파괴 상태와 표시 갱신</span></p>
+        </details>
+      </section>
+
+      <section class="section" id="landscape" data-search data-title="Landscape · 높이맵, 지형 컴포넌트, Visibility Mask" data-keywords="Landscape 랜드스케이프 Heightfield Heightmap 지표면 한 층 Z XY Component Landscape Visibility Mask Hole Material 구멍 터널 Landscape Streaming Proxy">
+        <h2>Landscape는 넓게 이어지는 지표면을 만듭니다</h2>
+        <p>Landscape는 높이 필드(Heightfield) 기반입니다. 높이맵의 각 <code>X, Y</code> 샘플에 높이 <code>Z</code> 하나가 있으므로, 산과 비탈이 이어지는 지형에 잘 맞습니다. 같은 좌표에 지표, 동굴 천장, 동굴 바닥을 겹쳐 놓으려면 굴 모양을 담당할 별도 메시가 필요해요. Landscape는 World Partition에서 나뉘어 스트리밍될 수 있고, 일반 렌더링에서는 지형 구역별로 격자의 상세도가 달라집니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-overview">Epic · Landscape 개요</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-technical-guide-in-unreal-engine">Epic · 지형 컴포넌트와 섹션</a></p>
+        <div class="note-block world-note"><strong>광산 입구를 여는 방법</strong><p>Landscape 머티리얼에 <strong>Landscape Visibility Mask</strong>를 설정하고, <strong>Landscape 모드 → Sculpt → Visibility</strong>에서 입구에 해당하는 부분을 가립니다. 그 경계를 광산 메시와 맞추고, 플레이 중에 캐릭터가 입구를 통과하는지 확인합니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-visibility-tool-in-unreal-engine">Epic · Landscape Visibility Tool</a></p></div>
+      </section>
+
+      <section class="section" id="mesh-terrain" data-search data-title="Mesh Terrain · 동굴과 돌출 절벽 편집" data-keywords="MeshTerrain 메시 메쉬 지형 산 동굴 터널 광산 돌출 절벽 오버행 Convert Mesh Create Rectangle Import Heightmap Boolean Tessellation Remesh Modifiers Experimental Mesh Terrain Mode">
+        <h2>Mesh Terrain으로 광산의 모양을 만듭니다</h2>
+        <p><strong>Mesh Terrain</strong>은 삼각형 지형 메시를 만들고 다듬는 에디터 도구와 작업 흐름입니다. <strong>Mesh Partition</strong>은 그 도구가 다루는 액터와 지형 데이터, 섹션을 관리하는 시스템이에요. UE 5.9에서는 실험적(Experimental) 기능이며 World Partition 레벨에서 사용합니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/mesh-terrain-in-unreal-engine">Epic · Mesh Terrain 개요</a></p>
+        <ol class="steps">
+          <li><strong>광산 지형의 시작점을 잡습니다.</strong><p><strong>Mesh Terrain Mode</strong> 플러그인을 켠 뒤, Mesh Terrain 모드에서 <strong>Create Rectangle</strong>으로 평면을 만들거나 <strong>Import Heightmap</strong>으로 높이맵을 가져옵니다. 이번 광산처럼 입구와 통로가 이미 메시로 있다면 <strong>Edit → Convert</strong>로 스태틱 메시를 가져와 원본 지형 조각인 <strong>Base Sections</strong>로 나눌 수 있어요.</p></li>
+          <li><strong>입구와 내부 형상을 다듬습니다.</strong><p><strong>Boolean</strong>으로 메시 지형에 부피를 더하거나 빼고, <strong>Remesh</strong>로 삼각형을 재구성하거나 <strong>Tessellate</strong>로 더 잘게 나눕니다. 예를 들어 광산 입구의 바위 턱을 손보고, 굴 안에서는 천장과 바닥을 별도로 다듬습니다. 모디파이어가 여럿이면 <strong>Priority Layers</strong>로 적용 순서를 정할 수 있어요.</p></li>
+          <li><strong>Landscape 지표면과 광산을 잇습니다.</strong><p>산과 길은 <a href="#landscape">Landscape</a>로 유지하고, <strong>Landscape Visibility Mask</strong>로 드러낸 입구 경계에 광산 메시를 맞춥니다. 준비된 터널 스태틱 메시를 그대로 배치해 잇는 구성도 가능합니다. 광산을 편집한 뒤엔 <a href="#mesh-partition">Mesh Partition의 빌드 결과</a>로 이동해 입구와 바닥을 확인합니다.</p></li>
+        </ol>
+        <p><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/crafting-mesh-terrain-in-unreal-engine">Epic · Mesh Terrain 편집 도구와 광산 형태 만들기</a></p>
+      </section>
+
+      <section class="section" id="mesh-partition" data-search data-title="Mesh Partition · 원본, 미리보기, 게임용 섹션과 빌드" data-keywords="Mesh Partition 메시 파티션 Mesh Partition Actor Base Sections Preview Sections Compiled Sections Build Mesh Partition Build Mesh Partitions Mesh Partition Definition Transformer Pipeline MPD 베이킹 런타임 로딩 World Partition Runtime Grid Collision Transformer RVT Transformer">
+        <h2>Mesh Partition에서 광산을 게임용으로 빌드합니다</h2>
+        <p>광산의 <strong>원본 섹션과 모디파이어</strong>를 바탕으로 에디터 미리보기와 게임용 섹션을 각각 생성합니다. 에디터에서 모양을 확인한 뒤 <strong>Build → Mesh Partition → Build Mesh Partition</strong>을 실행하는 단계가, 편집한 지형을 게임에 쓰는 형태로 <strong>베이크</strong>하는 것에 해당해요.</p>
+        <figure class="world-figure">
+          <a href="assets/open-world/mesh-partition-flow.png" aria-label="Mesh Partition 작업 흐름 그림 원본 열기"><img src="assets/open-world/mesh-partition-flow.png" alt="광산 원본 섹션과 편집 내용을 바탕으로 에디터 미리보기를 만들거나 별도 게임용 섹션을 빌드합니다. 게임 중에는 World Partition의 셀이 빌드된 광산 액터를 로드합니다." width="1440" height="850" loading="lazy" decoding="async"></a>
+          <figcaption>학습용 개념 그림. 편집할 원본과 에디터 미리보기, 게임용 결과물, 런타임 스트리밍의 관계를 한 광산에서 비교합니다. 그림을 누르면 원본이 열립니다.</figcaption>
+        </figure>
+        <div class="table-wrap world-table">
+          <table>
+            <caption class="sr-only">Mesh Partition의 섹션 종류와 World Partition 셀</caption>
+            <thead><tr><th scope="col">단위</th><th scope="col">광산에서 하는 일</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Base Sections</th><td>광산 입구나 통로처럼 편집할 지형의 원본 조각입니다.</td></tr>
+              <tr><th scope="row">Preview Sections</th><td>현재 모디파이어를 적용한 모양을 에디터 뷰포트에서 빠르게 확인하는 미리보기입니다.</td></tr>
+              <tr><th scope="row">Compiled Sections</th><td>편집 결과를 빌드해 만든 게임용 액터와 컴포넌트입니다. 에디터에서 플레이(Play in Editor, PIE)하거나 패키징한 게임은 이 결과를 사용합니다.</td></tr>
+              <tr><th scope="row">World Partition 셀</th><td>스트리밍할 월드 구역입니다. World Partition이 액터의 공간 로드 설정, 런타임 그리드, 스트리밍 소스 범위 등에 따라 빌드된 광산 액터가 포함된 셀을 로드하거나 내립니다.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>예를 들어 광산에 원본 섹션이 세 개 있어도, 로드 범위는 <a href="#world-partition">World Partition의 런타임 그리드와 스트리밍 설정</a>을 따릅니다. 편집용 섹션의 경계와 런타임 셀의 경계는 각각의 설정에서 정해져요. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/mesh-terrain-in-unreal-engine">Epic · 섹션의 종류</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partition-in-unreal-engine">Epic · 액터 스트리밍</a></p>
+
+        <h3>Mesh Partition Definition에서 무엇을 설정할까?</h3>
+        <p>Content Browser에서 <strong>Mesh Partition Definition</strong> 데이터 에셋을 만든 뒤, 광산의 <strong>Mesh Partition Actor → Details → Mesh Partition Definition</strong>에 지정합니다. 이 에셋의 <strong>Preview</strong>와 <strong>Build</strong>에는 각각의 <strong>Transformer Pipeline</strong>을 지정할 수 있습니다. 광산의 머티리얼과 웨이트 채널, 모디파이어 우선순위와 플랫폼별 빌드 설정도 이 정의에서 관리합니다.</p>
+        <ul class="plain-list">
+          <li><strong>Static Mesh Transformer</strong>는 화면에 그릴 스태틱 메시를 만듭니다. 필요에 따라 스태틱 메시 상세도(Level of Detail, LOD)를 생성하거나 Nanite를 설정합니다. <a href="#optimization">거리별 상세도 비교</a></li>
+          <li><strong>Collision Transformer</strong>는 캐릭터가 걷는 광산 바닥과 벽의 충돌 지오메트리를 생성하고 단순화합니다.</li>
+          <li><a href="#rvt-mesh-terrain"><strong>RVT Transformer</strong></a>는 광산 입구 지형을 런타임 버추얼 텍스처(Runtime Virtual Texture, RVT)에 연결할 때 사용합니다.</li>
+          <li><strong>WP Actor Properties Transformer</strong>는 결과물의 런타임 그리드, 데이터 레이어, 계층형 상세도(HLOD) 레이어를 설정합니다.</li>
+        </ul>
+        <details>
+          <summary>게임용 섹션 경계를 런타임 셀에 맞출 수 있을까?</summary>
+          <p>UE 5.9의 빌드 베리언트에는 <strong>Split Sections to Match World Partition Runtime Grid</strong> 옵션이 있습니다. 유효한 런타임 그리드를 지정하면 빌드 단계에서 게임용 섹션을 그 격자에 맞춰 나눌 수 있어요. 플레이 중 셀을 불러오는 것은 위 World Partition 설정을 따릅니다. <span>UE 5.9 소스 · 섹션 분할 옵션</span></p>
+        </details>
+        <p><strong>에디터에서 확인할 것</strong> 지형을 빌드한 뒤 Outliner 필터에서 <strong>Show Mesh Partition Bases</strong>와 <strong>Show Built Mesh Partition Sections</strong>를 켜면 원본과 빌드 결과를 볼 수 있습니다. PIE에서 입구를 통과하며 충돌과 이음새를 보고, 스트리밍 디버그 화면에서 광산 접근 시 어떤 셀이 로드되는지 확인합니다. <a href="https://dev.epicgames.com/documentation/unreal-engine/mesh-partition-definition-in-unreal-engine?lang=ko">Epic · Mesh Partition Definition</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/runtime-virtual-textures-and-mesh-terrain-in-unreal-engine">Epic · Mesh Terrain과 RVT</a></p>
+      </section>
+
+      <section class="section" id="rvt" data-search data-title="런타임 버추얼 텍스처링 · Runtime Virtual Texturing (RVT)" data-keywords="런타임 버츄얼 텍스쳐 가상 텍스처 큐브맵 CubeMap RVT Volume Landscape 바위 경계">
+        <h2>바위 아래쪽에 지면의 흙색을 섞으려면?</h2>
+        <p><strong>런타임 버추얼 텍스처링(Runtime Virtual Texturing, RVT)</strong>은 지정한 공간의 표면 정보를 텍스처에 필요한 타일 단위로 기록하고, 다른 머티리얼에서 다시 읽을 수 있게 합니다. 지면 색과 법선처럼 여러 표면에서 함께 쓸 정보를 저장하기 좋습니다.</p>
+        <p>큐브맵(Cube Map)은 한 점에서 여섯 방향을 봅니다. RVT는 볼륨의 로컬 −Z 방향으로 직교 투영합니다. 광산의 천장과 바닥이 같은 투영 위치에 겹치면 한 장에서 두 표면을 독립적으로 구분하기 어려우니 범위와 방향부터 확인하세요.</p>
+        <div class="flow" role="group" aria-label="지면이 기록한 흙색을 바위가 읽는 과정">
+          <div class="flow-node"><b>① 범위 정하기</b><span>RVT 에셋을 만들고 레벨에 Runtime Virtual Texture Volume을 배치합니다. 에셋을 연결하고 광산 입구가 포함되도록 범위를 맞춥니다.</span></div>
+          <div class="flow-node"><b>② 지면이 쓰기</b><span>Landscape의 Render to Virtual Textures 목록에 에셋을 넣습니다. 지면 머티리얼의 Runtime Virtual Texture Output에 흙의 기본 색을 연결합니다.</span></div>
+          <div class="flow-node"><b>③ 바위가 읽기</b><span>바위 머티리얼에서 Runtime Virtual Texture Sample로 같은 에셋을 읽고, 아랫부분에만 칠한 마스크로 바위 색과 흙색을 섞습니다.</span></div>
+        </div>
+        <p>바위 전체에 흙색이 묻었다면 마스크를, 특정 위치에서만 색이 사라지면 볼륨 경계를 확인해 보세요. RVT는 결과를 캐시하므로 매 프레임 모양이 바뀌는 캐릭터를 기록하는 용도에는 잘 맞지 않습니다.</p>
+        <p class="section-intro"><a href="https://dev.epicgames.com/documentation/unreal-engine/runtime-virtual-texturing-in-unreal-engine?lang=ko" target="_blank" rel="noopener noreferrer">Epic · 런타임 버추얼 텍스처링</a></p>
+        <div id="rvt-mesh-terrain" data-search data-title="Mesh Terrain과 RVT · 미리보기와 빌드" data-keywords="RVT Transformer Mesh Partition Definition Preview Build Transformer Pipeline 메시 터레인 메쉬 지형">
+          <h3>Mesh Terrain이 미리보기에서만 잘 보인다면?</h3>
+          <p>광산 입구를 Mesh Terrain으로 만들었다면 <a href="#mesh-partition">Mesh Partition Definition</a>의 <strong>Preview와 Build 양쪽 Transformer Pipeline</strong>에 RVT Transformer를 추가합니다. 사용할 RVT 에셋이 볼륨의 에셋과 일치하는지 확인한 뒤, 같은 카메라 위치에서 미리보기와 빌드한 섹션의 경계를 비교합니다.</p>
+          <p class="section-intro"><a href="https://dev.epicgames.com/documentation/unreal-engine/runtime-virtual-textures-and-mesh-terrain-in-unreal-engine?lang=ko" target="_blank" rel="noopener noreferrer">Epic · Runtime Virtual Textures and Mesh Terrain</a> · <a href="epic-reading.html#world">지형과 조명 원문 모음</a></p>
+        </div>
+      </section>
+
+      <section class="section" id="pcg" data-search data-title="Procedural Content Generation · 규칙 설정과 숲 배치 그래프" data-keywords="PCG 절차적 콘텐츠 생성 PCG Volume Get Landscape Data Surface Sampler Normal To Density Density Filter Difference Get Volume Data Transform Points Static Mesh Spawner Mesh Partition Query Graph Parameters Parameter Overrides Seed 숲 식생 경사 제외 도로">
+        <h2>PCG 규칙은 어디서 설정할까?</h2>
+        <p><strong>PCG Graph</strong>는 어떤 데이터를 읽고, 어떤 점을 남기고, 어떤 메시를 배치할지 정하는 작업 순서입니다. <strong>PCG Volume</strong>은 그 규칙을 적용할 공간을 정하고, 볼륨의 <strong>PCG Component</strong>에서 사용할 그래프와 구역별 설정을 선택합니다.</p>
+        <div class="table-wrap world-table">
+          <table>
+            <caption class="sr-only">PCG 규칙을 설정하는 위치</caption>
+            <thead><tr><th scope="col">설정하는 곳</th><th scope="col">무엇을 정할까?</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">PCG Graph Editor의 노드와 Details</th><td>Landscape와 제외 볼륨 같은 입력, 점의 밀도와 경사 제한, 배치할 나무 종류와 선택 가중치, 회전·크기 범위를 설정합니다. 노드 핀을 연결해 처리 순서를 정합니다.</td></tr>
+              <tr><th scope="row">PCG Volume과 PCG Component</th><td>레벨에서 볼륨의 위치와 크기를 잡고, 컴포넌트의 <strong>Graph</strong>에 그래프를 지정합니다. <strong>Seed</strong>로 랜덤 배치 패턴을 바꾸고, <strong>Generation Trigger</strong>와 <strong>Editing Mode</strong>로 생성 시점과 저장 방식을 정합니다.</td></tr>
+              <tr><th scope="row">Graph Parameters와 Parameter Overrides</th><td>그래프의 <strong>Graph Parameters</strong> 탭에서 예를 들어 <code>TreeDensity</code>를 만들고 <strong>Surface Sampler</strong>의 밀도 오버라이드 핀에 연결합니다. 볼륨별로 <strong>Parameter Overrides</strong>에서 값을 바꾸거나, PCG Graph Instance에 여러 값의 조합을 저장할 수 있습니다.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>같은 숲 그래프를 재사용하면서, 마을 옆 볼륨은 나무를 드문드문 놓고 산속 볼륨은 촘촘하게 놓을 수 있어요. <a href="https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-overview-for-unreal-engine?lang=ko">Epic · PCG 그래프, 컴포넌트, 파라미터</a></p>
+
+        <h3>예제 · 산길과 광산 입구를 비워 두고 나무 놓기</h3>
+        <figure class="world-figure">
+          <a href="assets/open-world/pcg-forest-graph.png" aria-label="PCG 숲 배치 그림 원본 열기"><img src="assets/open-world/pcg-forest-graph.png" alt="Landscape 표면을 샘플링해 후보 점을 만들고, 경사와 도로·광산 입구 제외 볼륨으로 점을 거른 후, 남은 점에 나무를 배치하는 PCG 그래프와 단계별 지도" width="1440" height="906" loading="lazy" decoding="async"></a>
+          <figcaption>학습용 개념 그림. 후보 점이 생기는 곳, 도로와 입구에서 제외된 점, 나무가 실제 배치되는 곳을 차례로 비교합니다. 그림을 누르면 원본이 열립니다.</figcaption>
+        </figure>
+        <ol class="steps">
+          <li><strong>지형 표면에 후보 점을 만듭니다.</strong><p>Content Browser를 우클릭해 <strong>Procedural → PCG → PCG Graph</strong>를 만들고 숲을 덮는 PCG Volume의 컴포넌트에 지정합니다. 그래프에서 <strong>Get Landscape Data → Surface Sampler</strong>를 연결하고, <strong>Points Per Squared Meter</strong>로 1㎡당 목표 후보 점 수를 조절합니다. 가령 <code>0.01</code>부터 시작해 필터로 줄어들기 전의 분포를 봅니다. 레벨에서 컴포넌트의 <strong>Generate</strong>를 누른 뒤, 그래프에서 <strong>Surface Sampler</strong>를 선택하고 <kbd>D</kbd>를 눌러 후보 점을 시각화합니다.</p></li>
+          <li><strong>가파른 경사에서는 후보를 거릅니다.</strong><p><strong>Normal To Density</strong>로 점의 위쪽 방향과 월드 위쪽 <code>(0, 0, 1)</code>의 내적을 밀도에 반영합니다. 예를 들어 <strong>Density Mode = Set</strong>, <strong>Offset = 0</strong>, <strong>Strength = 1</strong>로 두고 <strong>Density Filter</strong>에서 <code>0.866~1</code>을 남기면 약 30도 이내 경사의 점이 통과합니다. 이 예시는 표면의 법선을 따라 회전한 샘플 점을 사용합니다.</p></li>
+          <li><strong>길과 광산 입구의 후보를 뺍니다.</strong><p>도로와 입구에 지면의 후보 점까지 포함하도록 별도 볼륨을 놓고 액터 태그 <code>ForestExclusion</code>을 붙입니다. <strong>Get Volume Data</strong>의 <strong>Actor Filter → All World Actors</strong>, <strong>Actor Selection → By Tag</strong>에서 이 태그를 지정합니다. 여러 제외 볼륨을 읽을 때는 <strong>Select Multiple</strong>도 켭니다. <strong>Difference</strong>의 <strong>Source</strong>에 남은 후보 점을, <strong>Differences</strong>에 제외 볼륨을 연결하고 <strong>Density Function = Binary</strong>를 사용합니다. 후보와 제외 영역이 겹치는 곳은 밀도가 0이 되어 기본 설정에서 빠집니다.</p></li>
+          <li><strong>남은 점에 나무를 놓습니다.</strong><p><strong>Static Mesh Spawner</strong>의 <strong>Mesh Entries</strong>에 나무 메시를 추가하고, 예를 들어 참나무와 소나무에 각각 <strong>Weight 7과 3</strong>을 주어 참나무가 더 자주 선택되도록 합니다. 나무를 똑바로 세우거나 크기를 조금씩 다르게 하려면 스포너 앞에 <strong>Transform Points</strong>를 추가해 회전과 스케일 범위를 조절합니다.</p></li>
+        </ol>
+        <details>
+          <summary>경사 제한이 30°인데 왜 0.866을 입력할까요?</summary>
+          <p>위 예시에서 샘플 점의 위쪽 축은 지면의 단위 법선입니다. 월드 위쪽은 <code>(0, 0, 1)</code>이므로 두 단위 벡터의 내적은 법선의 Z 성분과 같습니다. 평지에 가까울수록 1에 가깝습니다.</p>
+          <div class="flow">
+            <div class="flow-node"><b>평지 · 0°</b><span>법선 (0, 0, 1)</span><p>1.000 · <strong>통과</strong></p></div>
+            <div class="flow-node"><b>완만한 경사 · 30°</b><span>법선 ≈ (0.5, 0, 0.866)</span><p>0.866… · <strong>통과</strong></p></div>
+            <div class="flow-node"><b>급경사 · 60°</b><span>법선 ≈ (0.866, 0, 0.5)</span><p>0.500 · <strong>제외</strong></p></div>
+          </div>
+          <p>가파른 절벽에도 나무가 생기면 <strong>필터 직전</strong>의 점 회전을 확인하세요. 모든 점이 이미 똑바로 섰다면 내적이 항상 1로 나오므로 경사를 구분할 수 없습니다. 나무를 세우는 회전은 필터 다음에 적용합니다.</p>
+          <p><a href="game-math.html#dot-product">각도와 내적 실습</a>에서 B의 길이를 1로 두고 두 벡터의 각도를 30°와 60°로 바꿔 보세요. <span>PCGNormalToDensity.cpp · Up.Dot(Normal)</span></p>
+        </details>
+        <p><strong>Mesh Terrain에서도 같은 배치 규칙을 쓸 수 있어요.</strong> 광산 바닥을 입력으로 삼으려면 <strong>Mesh Partition Query → Surface Sampler</strong>로 표면을 읽고, 광산 범위와 표면 방향을 조건으로 돌이나 광석을 배치합니다. <strong>Mesh Partition Query</strong>는 PCG Mesh Partition Interop 플러그인에서 제공합니다. <a href="https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-framework-node-reference-in-unreal-engine">Epic · PCG 노드 설명과 설정</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/pcg-and-mesh-terrain-in-unreal-engine">Epic · PCG와 Mesh Terrain</a></p>
+      </section>
+
+      <section class="section" id="pcg-generation" data-search data-title="PCG 생성 시점과 저장 · 에디터 선생성, 베이킹, 런타임 생성" data-keywords="PCG 베이크 베이킹 baking cook 쿠킹 생성 저장 Generate Save All Generate On Demand Generate On Load Generate At Runtime Generation Trigger Editing Mode Normal Preview Load As Preview Clear PCG Link PCG Builder Is Partitioned 월드 파티션 스트리밍">
+        <h2>PCG는 미리 만들어 둘까, 게임에서 만들까?</h2>
+        <div class="note-block world-note"><strong>산길의 숲처럼 배치가 정해진 콘텐츠는 에디터에서 생성하고 저장하는 방식부터 써보세요.</strong><p>이 예시는 PCG Component를 <strong>Generate On Demand + Editing Mode Normal</strong>로 설정하고 <strong>Generate → 결과 확인 → Save All</strong> 순으로 작업합니다. 저장한 생성 결과를 패키징에 포함하고, World Partition에서 해당 액터가 로드될 때 플레이어가 숲을 보게 합니다. 그래프는 나중에 규칙을 고쳐 다시 생성할 때 사용할 수 있어요.</p></div>
+        <div class="table-wrap world-table">
+          <table>
+            <caption class="sr-only">PCG Component에서 고르는 생성 시점</caption>
+            <thead><tr><th scope="col">Generation Trigger</th><th scope="col">언제 그래프를 실행할까?</th><th scope="col">예시</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Generate On Demand</th><td>에디터의 Generate나 블루프린트 요청처럼 명시적으로 요청할 때 실행합니다.</td><td>고정된 숲을 편집 중에 생성하고 저장하거나, 정해진 이벤트가 있을 때 요청합니다.</td></tr>
+              <tr><th scope="row">Generate On Load</th><td>컴포넌트를 로드했을 때 생성이 필요한 경우 실행합니다. 이미 저장된 유효한 결과가 있으면 그 결과를 사용할 수 있습니다.</td><td>컴포넌트 로드에 맞춰 필요한 초기 배치를 처리합니다.</td></tr>
+              <tr><th scope="row">Generate At Runtime</th><td>런타임 생성 스케줄러가 지정된 생성 소스 주변에서 작업을 예약하고, 범위를 벗어난 결과를 정리합니다.</td><td>플레이어 주변에만 작은 풀과 장식물을 생성합니다.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Generation Trigger</strong>는 <em>언제 실행할지</em>, <strong>Editing Mode</strong>는 <em>에디터에서 만든 결과를 어떻게 저장할지</em> 정해요. <strong>Normal</strong>에서는 생성·정리 결과를 저장할 수 있고, <strong>Preview</strong>에서는 작업 중 바꾼 생성 결과를 임시로 확인합니다. <a href="https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-overview-for-unreal-engine?lang=ko">Epic · PCG Component</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/using-pcg-generation-modes-in-unreal-engine">Epic · PCG 생성 모드</a></p>
+        <details>
+          <summary>PCG 생성 결과를 베이크한다는 말은 무슨 뜻일까?</summary>
+          <p>에디터에서 미리 만든 배치를 저장해 실게임에서 쓴다는 뜻으로는 <strong>Generate 후 저장</strong>이 해당합니다. 결과물을 그래프와 분리해 별도 액터로 관리하고 싶을 때는 <strong>Clear PCG Link</strong>로 생성 리소스를 새 액터에 옮길 수 있습니다. <strong>쿠킹(Cooking)</strong>은 저장된 콘텐츠를 대상 플랫폼에서 쓸 수 있도록 준비하는 패키징 단계입니다. 여러 구역의 그래프를 일괄 생성하는 작업에는 에디터의 <strong>Build → Build PCG</strong>에서 World Partition PCG Builder를 사용할 수 있습니다. <a href="https://dev.epicgames.com/documentation/unreal-engine/BlueprintAPI/PCG/ClearPCGLink">Epic · Clear PCG Link</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/using-pcg-with-world-partition-in-unreal-engine">Epic · PCG와 World Partition</a></p>
+        </details>
+        <details>
+          <summary>오픈월드가 커지면 생성과 스트리밍을 어떻게 나눌까?</summary>
+          <p><strong>PCG 격자</strong>는 생성 작업과 결과를, <strong>World Partition 격자</strong>는 액터의 로드 범위를 나눕니다. <strong>Is Partitioned</strong>로 PCG 작업을 여러 구역에 나눌 수 있고, <strong>Hierarchical Generation</strong>에서는 큰 나무와 작은 풀처럼 여러 크기의 생성 격자를 한 그래프에서 설정할 수 있습니다. PCG 결과를 데이터 레이어와 계층형 상세도(HLOD) 레이어에도 연결할 수 있어요. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/using-pcg-generation-modes-in-unreal-engine">Epic · PCG 생성 격자</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/using-pcg-with-world-partition-in-unreal-engine">Epic · PCG 결과 스트리밍과 레이어</a></p>
+        </details>
+      </section>
+
+      <section class="section" id="optimization" data-search data-title="로드, HLOD, Landscape LOD, Mesh Terrain LOD와 Nanite의 차이" data-keywords="성능 최적화 Landscape LOD Mesh Terrain Nanite Static Mesh LOD 화면 크기 삼각형 정점 테셀레이션 Tessellation 거리 원거리 근거리 HLOD 렌더링 충돌">
+        <h2>로드할지와 얼마나 자세히 그릴지</h2>
+        <div class="table-wrap world-table">
+          <table>
+            <caption class="sr-only">오픈월드의 로드 및 렌더링 상세도 설정</caption>
+            <thead><tr><th scope="col">설정</th><th scope="col">산길에서 광산 입구를 볼 때</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">World Partition</th><td>플레이어가 이동함에 따라 광산 구역의 원본 액터를 로드하거나 내립니다.</td></tr>
+              <tr><th scope="row"><a href="#hlod">계층형 상세도(HLOD)</a></th><td>해당 구역에 프록시가 설정되고 빌드되어 있으면, 원본 셀이 내려가도 먼 산길에서 프록시를 볼 수 있습니다.</td></tr>
+              <tr><th scope="row">Landscape 상세도(Level of Detail, LOD)</th><td>로드된 지표면에서 가까운 격자는 촘촘하게, 먼 격자는 단순하게 그립니다. Nanite 경로를 켜고 데이터를 빌드하는 옵션도 있습니다.</td></tr>
+              <tr><th scope="row">Mesh Terrain 상세도</th><td>빌드 때 여러 Static Mesh LOD를 만들면 작게 보일수록 단순한 버전을 선택합니다. Nanite를 켜고 빌드한 경우에는 화면에 필요한 삼각형 묶음인 클러스터를 고릅니다.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Tessellation</strong>은 편집할 지형의 삼각형을 늘리는 작업이고, <strong>LOD와 Nanite</strong>는 런타임에 화면에 필요한 상세도를 선택합니다. 광산 입구에 가까워져 렌더링 삼각형이 많아져도, Mesh Terrain의 충돌 지오메트리는 별도 빌드 설정을 따릅니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/using-nanite-with-landscapes-in-unreal-engine">Epic · Landscape에서 Nanite 사용</a> · <a href="nanite-lumen.html#nanite">학습 노트 · Nanite의 클러스터 선택</a></p>
+      </section>
+
+      <section class="section" id="practice" data-search data-title="산길과 광산 실습 · 만들고 확인하는 순서" data-keywords="실습 오픈월드 예제 Open World 템플릿 PlayerStart 산길 마을 광산 실행 플레이 테스트">
+        <h2>산길과 광산으로 실습하기</h2>
+        <ol class="steps">
+          <li><strong>Open World 레벨에서 산길을 잡습니다.</strong><p>Landscape에 마을 평지, 산길, 광산이 들어갈 비탈을 만듭니다. 월드 스트리밍을 켠 상태에서 플레이어를 움직이고 스트리밍 디버그 화면으로 셀 변화를 먼저 관찰합니다.</p></li>
+          <li><strong>광산 입구와 굴을 연결합니다.</strong><p>Landscape의 입구를 열고 <a href="#mesh-terrain">Mesh Terrain</a>으로 만든 광산을 잇습니다. <a href="#mesh-partition">Mesh Partition의 게임용 섹션</a>을 빌드합니다. 입구를 걸어서 통과하고, 천장 아래와 굴 바닥에서 충돌과 이음새를 확인합니다.</p></li>
+          <li><strong>산길 옆으로 PCG 숲을 배치합니다.</strong><p>작은 PCG Volume으로 시작해 나무 후보를 시각화합니다. 경사면, 도로, 입구에서 제외가 잘 되는지 확인한 뒤 생성 범위를 넓혀 봅니다.</p></li>
+          <li><strong>같은 경로에서 로드와 렌더링을 따로 관찰합니다.</strong><p>멀리서 입구가 안 보이면 먼저 셀이 로드되었는지, 프록시가 구성되었는지 확인합니다. 입구가 보이는 상태에서 디테일의 변화를 비교하려면 일반 상세도 시각화나 <strong>Nanite Visualization → Triangles</strong>를 사용합니다.</p></li>
+        </ol>
+      </section>
+
+      <section class="section" id="sources" data-search data-title="오픈월드 제작 공식 자료" data-keywords="Epic 공식 문서 참고 자료 World Partition Landscape Mesh Terrain PCG">
+        <h2>공식 자료</h2>
+        <ul class="source-list">
+          <li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partition-in-unreal-engine">Epic · World Partition</a><small>Open World 레벨, 스트리밍 소스, 에디터 창과 런타임 디버그를 볼 수 있습니다.</small></li>
+          <li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-quick-start-guide-in-unreal-engine">Epic · Landscape 빠른 시작</a><small>지표면을 만들고 조각과 페인트 도구를 익힙니다.</small></li>
+          <li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/crafting-mesh-terrain-in-unreal-engine">Epic · Mesh Terrain 제작</a><small>Mesh Partition을 만들고 편집해서 실행용 구역으로 빌드합니다.</small></li>
+          <li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/procedural-content-generation-overview-for-unreal-engine">Epic · Procedural Content Generation 개요</a><small>PCG Volume과 그래프, 점 데이터와 메시 배치의 관계를 확인합니다.</small></li>
+        </ul>
+      </section>
+
+      <footer class="footer"><a href="nanite-lumen.html#nanite">Nanite 동작 원리</a> · <a href="index.html">UE 학습 노트 목록</a></footer>
+    </main>
+  </div>
+</body>
+</html>

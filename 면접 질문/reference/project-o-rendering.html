@@ -1,0 +1,127 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>프로젝트O 렌더링 빠른 복습 · 면접 질문</title>
+  <link rel="stylesheet" href="../assets/study.css">
+  <link rel="stylesheet" href="../assets/interview.css">
+  <script defer src="../assets/study.js"></script>
+</head>
+<body data-page="article">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html">면접 질문</a>
+      <div class="search-wrap">
+        <label class="sr-only" for="article-search">본문 검색</label>
+        <input id="article-search" type="search" placeholder="본문 검색" autocomplete="off" aria-controls="search-results" aria-expanded="false">
+        <div class="search-results" id="search-results" hidden></div>
+      </div>
+      <div class="top-actions">
+        <button type="button" data-theme-toggle>어두운 화면</button>
+        <button type="button" id="print-button">인쇄</button>
+      </div>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+      <nav aria-label="복습 목차">
+        <a href="#measure">프레임 측정</a>
+        <a href="#shadow">그림자 비용</a>
+        <a href="#materials">PBR과 수학</a>
+        <a href="#memory">로딩과 DX12</a>
+        <a href="#culling">C++ 컬링</a>
+      </nav>
+    </aside>
+    <main id="main">
+      <div class="hero">
+        <h1>프로젝트O 렌더링 빠른 복습</h1>
+        <p class="lead">주어진 자료로 어디까지 말할 수 있을까요? 해설을 열기 전에 관찰한 사실, 가능한 원인, 다음에 확인할 항목을 차례로 말해 보세요.</p>
+        <p class="question-basis">아래 수치는 연습용으로 만들었습니다. 실제 프로젝트 측정값이나 면접 기출로 인용하지 마세요.</p>
+        <p><a href="../lessons/0001-lionheart.html">라이온하트 모의 질문으로 돌아가기</a></p>
+      </div>
+      <section class="section" id="measure" data-search data-title="프레임 측정" data-keywords="60 70 120 FPS Frame Game Draw GPU stat unit Insights p95 p99">
+        <h2>평균 FPS가 같은 두 장면 중 어디서 끊길까요?</h2>
+        <figure class="frame-sequence">
+          <div><strong>A</strong><span>16</span><span>16</span><span>16</span><span>16</span><span>16</span></div>
+          <div><strong>B</strong><span>10</span><span>10</span><span class="outlier">40</span><span>10</span><span>10</span></div>
+          <figcaption>왼쪽부터 연속된 프레임 다섯 개의 소요 시간입니다. 단위는 ms입니다.</figcaption>
+        </figure>
+        <details><summary>두 장면의 평균과 가장 느린 프레임 비교하기</summary>
+          <p>각각 80ms에 5장을 그리므로 구간 평균은 <code>5 ÷ 0.08 = 62.5 FPS</code>입니다. B의 세 번째 프레임은 40ms가 걸려 이웃 프레임보다 4배 깁니다. 이 순간을 타임라인에서 확대해 어느 스레드가 일하거나 기다렸는지 확인합니다.</p>
+          <p>표본 다섯 개로는 긴 플레이에서 끊김이 얼마나 흔한지 알기 어렵습니다. 같은 경로를 반복해 기록하고, 긴 프레임이 어디서 몇 번 발생하는지도 세어 봅니다.</p>
+        </details>
+        <p>60 FPS의 프레임 예산은 16.67ms, 70 FPS는 14.29ms, 120 FPS는 8.33ms입니다. 평균 FPS와 함께 개별 프레임 시간과 스파이크를 봅니다.</p>
+        <ol class="reference-track">
+          <li>같은 실행 빌드, 씬·카메라, 해상도, 품질 옵션으로 재현합니다.</li>
+          <li><code>stat unit</code>으로 Game·Draw·GPU를 비교한 뒤 Unreal Insights에서 CPU/GPU 타임라인의 이벤트와 대기 구간을 봅니다.</li>
+          <li>변경 전후의 프레임 시간, 기준 초과 횟수, 추가로 드는 메모리나 품질 변화를 비교합니다. p99는 전체 프레임의 약 99%가 그 시간 이내라는 뜻입니다.</li>
+        </ol>
+        <p><a href="../lessons/0001-lionheart.html#q07">7번 · 전투 히치</a> · <a href="../../UE/rendering-workshop.html#timing">stat unit의 Frame이 50.34ms일 때</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/stat-commands-in-unreal-engine">Epic Stat Commands</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/timing-insights-in-unreal-engine">Epic Timing Insights</a></p>
+      </section>
+      <section class="section" id="shadow" data-search data-title="그림자 비용" data-keywords="shadow GPU ProfileGPU VSM Virtual Shadow Maps Shadow Depths projection cache invalidate">
+        <h2>그림자에서 늘어난 시간은 어느 쪽일까요?</h2>
+        <p>같은 카메라에서 설정 하나를 바꾼 뒤 두 패스를 비교합니다. <strong>가장 오래 걸린 패스</strong>와 <strong>가장 많이 늘어난 패스</strong>를 각각 짚어 보세요.</p>
+        <figure class="pass-plot">
+          <h3>Shadow Depths · 그림자 깊이 기록</h3>
+          <div><span>변경 전</span><i aria-hidden="true" style="--length:75%"></i><b>3.0 ms</b></div>
+          <div><span>변경 후</span><i aria-hidden="true" style="--length:80%"></i><b>3.2 ms</b></div>
+          <h3>Shadow Projection · 화면에 그림자 적용</h3>
+          <div><span>변경 전</span><i aria-hidden="true" style="--length:25%"></i><b>1.0 ms</b></div>
+          <div><span>변경 후</span><i aria-hidden="true" style="--length:65%"></i><b>2.6 ms</b></div>
+          <figcaption>가상의 GPU 패스 시간입니다. 모든 막대는 같은 눈금을 쓰며 오른쪽 끝이 4ms입니다.</figcaption>
+        </figure>
+        <details><summary>갑자기 느려진 원인을 찾을 때의 첫 조사 대상</summary>
+          <p>변경 후 절대 시간은 Depths가 3.2ms로 더 깁니다. 증가량은 Depths가 0.2ms, Projection이 1.6ms입니다. 이번 변경으로 생긴 차이를 설명하려면 <strong>Projection</strong>부터 보겠습니다.</p>
+          <p>그림자 샘플 수가 늘었는지 먼저 확인하겠습니다. 늘었다면 카메라와 광원은 그대로 두고 샘플 수만 되돌려 보겠습니다. 시간과 함께 그림자 가장자리의 노이즈가 어떻게 달라지는지 비교합니다. 이 두 패스의 수치만으로 전체 프레임이 정확히 몇 ms 늘었는지는 알 수 없습니다.</p>
+        </details>
+        <p>그림자 옵션만 바꾼 같은 뷰에서 CPU 렌더 제출 비용과 GPU 패스를 비교합니다. Virtual Shadow Maps를 쓰는 구성이라면 <strong>Shadow Depths</strong>와 <strong>Shadow Projection</strong>부터 나눠 봅니다. 전자는 그림자 맵 갱신과 관련 있고, 후자는 화면에 그림자를 적용하는 비용입니다.</p>
+        <p>깊이 패스가 늘면 라이트 수·범위, 캐스터 수와 움직임, 페이지 무효화를 확인합니다. 적용 비용이 늘면 영향을 받는 픽셀 범위와 겹치는 광원 등을 봅니다. 조정 후 근거리 가장자리, 원거리 품질, 카메라 이동 중 떨림을 아트와 비교합니다.</p>
+        <p><a href="../lessons/0001-lionheart.html#q11">11번 · 그림자 병목</a> · <a href="../../UE/rendering-workshop.html#shadow">UE에서 그림자 실험하기</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/graphics-programming-overview-for-unreal-engine">Epic GPU 프로파일링</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine">Epic Virtual Shadow Maps</a></p>
+      </section>
+      <section class="section" id="materials" data-search data-title="PBR과 그래픽스 수학" data-keywords="PBR roughness metallic base color microfacet world normal inverse transpose N dot L">
+        <h2>“가죽 장갑이 유난히 번들거려요.” 무엇부터 볼까요?</h2>
+        <p>아티스트는 거칠기를 0.5로 만들었습니다. 압축과 필터링 오차를 생략한 예에서, ORM 텍스처의 G 채널은 0.5인데 Roughness 버퍼에서는 약 0.214로 읽힙니다.</p>
+        <details><summary>원인을 분리하고 아티스트에게 전달하기</summary>
+          <p>먼저 팀의 ORM 규칙에서 G가 Roughness인지 확인합니다. sRGB 색 변환을 적용하면 <code>((0.5 + 0.055) ÷ 1.055) ^ 2.4 ≈ 0.214</code>가 됩니다. 마스크를 색으로 읽었을 가능성이 있습니다. 머티리얼에 곱해진 값이나 다른 채널 연결도 확인합니다.</p>
+          <p>같은 카메라·조명·노출에서 G를 상수 0.5로 대체해 비교하고, 원래 연결로 복구한 뒤 텍스처의 sRGB와 샘플러 설정을 함께 확인합니다. 버퍼가 0.5로 돌아오고 원한 질감이 나오는지 아티스트와 확인합니다.</p>
+          <p><strong>제작 가이드 예시</strong> · 이 프로젝트의 ORM은 R에 AO, G에 Roughness, B에 Metallic을 담고 sRGB를 끕니다. 다른 채널 규칙을 쓴 에셋에는 용도와 예외를 함께 기록합니다.</p>
+          <p><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/using-texture-masks-in-unreal-engine">Epic · 마스크의 sRGB와 샘플러</a> · <a href="https://www.w3.org/TR/css-color-4/#predefined-sRGB">W3C · sRGB 변환식</a></p>
+        </details>
+        <p><strong>Base Color</strong>는 표면의 기본색, <strong>Metallic</strong>은 금속 재질 모델 적용 정도, <strong>Roughness</strong>는 반사의 퍼짐 정도를 조절합니다. 재질이 갑자기 다르게 보이면 같은 조명 아래에서 머티리얼 입력과 화면 버퍼부터 비교합니다.</p>
+        <p>내적 <code>dot(N, L)</code>으로 입사각의 코사인을 구하려면 법선 N과 표면에서 광원으로 향하는 L을 같은 좌표 공간으로 가져와 정규화합니다. 두 벡터가 이루는 각도가 60°라면 내적은 0.5입니다. 비균일 스케일에서는 법선에 위치 벡터와 같은 행렬을 그대로 쓰면 접선과 수직 관계를 깨뜨릴 수 있어 역전치와 재정규화를 고려합니다.</p>
+        <details><summary>30초 복습 · 거칠기를 낮추면 어떻게 보일까요?</summary><p>같은 조명과 재질에서 반사가 더 좁고 선명해집니다. 금속 여부는 Metallic 입력에서 다룹니다.</p></details>
+        <p><a href="https://dev.epicgames.com/documentation/unreal-engine/physically-based-materials-in-unreal-engine">Epic Physically Based Materials</a> · <a href="../../UE/rendering-workshop.html#material">재질 비교 실습</a> · <a href="../../UE/game-math.html#normal-space">법선과 좌표 변환</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/graphics-programming-overview-for-unreal-engine">Epic Graphics Programming Overview</a></p>
+      </section>
+      <section class="section" id="memory" data-search data-title="로딩과 GPU 리소스" data-keywords="streaming async load PSO shader RDG RHI GPU memory preload">
+        <h2>DX12에서 같은 텍스처를 쓰고 곧바로 읽으려면?</h2>
+        <p>한 그래픽스 큐에서 두 패스가 같은 텍스처의 같은 영역을 순서대로 사용합니다. 먼저 그린 이미지를 다음 패스의 픽셀 셰이더에서 읽으려면 중간에 어떤 처리가 필요할까요?</p>
+        <details><summary>기존 D3D12 리소스 배리어 방식으로 설명하기</summary>
+          <ol class="reference-track">
+            <li>패스 A가 렌더 타깃 뷰(RTV)를 통해 텍스처에 색을 씁니다.</li>
+            <li>해당 하위 리소스에 대해 <code>RENDER_TARGET → PIXEL_SHADER_RESOURCE</code> 상태 전환을 명령 목록에 기록합니다.</li>
+            <li>패스 B가 셰이더 리소스 뷰(SRV)를 통해 결과를 읽습니다.</li>
+          </ol>
+          <p>이 전환만을 위해 CPU가 GPU의 완료를 기다릴 필요는 없습니다. 다른 큐가 작업 결과를 기다리거나 CPU가 GPU 사용 중인 메모리를 재사용하려면 펜스(Fence)로 완료 시점을 확인할 수 있습니다.</p>
+          <p><a href="../../UE/rendering-workshop.html#commands">렌더 스레드부터 GPU까지</a> · <a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12">Microsoft · 리소스 배리어</a> · <a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/user-mode-heap-synchronization">큐와 펜스</a></p>
+        </details>
+        <h3>꼬리 질문 · 첫 진입에만 끊기는 원인은 어떻게 좁힐까요?</h3>
+        <p>같은 첫 진입 히치라도 패키지 I/O, 객체 등록·활성화, 셰이더나 PSO 준비처럼 시작 지점이 다를 수 있습니다. 필요한 자산을 일찍 요청하면 대기 시간을 옮길 수 있고, 너무 일찍 오래 유지하면 메모리 피크를 늘릴 수 있습니다.</p>
+        <p>RDG는 그래프에 렌더 패스와 각 패스가 읽고 쓰는 리소스를 표현합니다. 면접에서 설명할 때는 “누가 쓰고 누가 읽는가 → 언제까지 필요한가 → 어떤 순서로 실행되는가” 순으로 말하면 됩니다.</p>
+        <p><a href="../lessons/0001-lionheart.html#q09">9번 · 맵 진입 히치</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/asynchronous-asset-loading-in-unreal-engine">Epic 비동기 에셋 로딩</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/render-dependency-graph-in-unreal-engine">Epic Render Dependency Graph</a></p>
+      </section>
+      <section class="section" id="culling" data-search data-title="고성능 C++ · 컬링 결과 검증" data-keywords="C++ 자료 배치 캐시 culling 가시성 경계 구 ID">
+        <h2>컬링이 빨라졌고 보이는 개수도 같습니다. 적용할까요?</h2>
+        <p>기존 결과의 메시 ID는 <code>2, 4, 7</code>입니다. 자료 배치를 바꾼 뒤에는 <code>2, 4, 9</code>입니다. 시야 밖의 물체를 걸러내는 컬링에서 어떤 검증이 빠졌을까요?</p>
+        <details><summary>결과 보존을 먼저 확인하는 이유</summary>
+          <p>개수는 3개로 같지만 7이 사라지고 9가 들어왔습니다. 같은 카메라와 입력을 사용하고, 경계 구와 원본 메시 ID가 재배치 후에도 짝을 이루는지 확인하겠습니다. 순서가 중요하면 순서까지 비교합니다. 순서가 무관해도 중복을 포함한 ID별 개수는 맞아야 합니다.</p>
+          <p>결과가 같아진 뒤 바뀐 데이터 준비 비용까지 포함해 반복 측정합니다. 캐시 효율이 개선돼도 매 프레임 배열을 다시 만드는 비용이 더 클 수 있습니다.</p>
+        </details>
+        <p><a href="../lessons/0001-lionheart.html#q14">14번 · 자료구조 선택</a> · <a href="../../UE/cpp-standards.html#culling-layout">C++ 자료 배치 비교 실습</a></p>
+      </section>
+      <footer class="footer"><a href="../lessons/0001-lionheart.html#start">60초 모의 면접으로 돌아가기</a></footer>
+    </main>
+  </div>
+</body>
+</html>

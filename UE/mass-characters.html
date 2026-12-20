@@ -1,0 +1,395 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Unreal Engine 5.9의 Mass Characters를 그림으로 공부합니다. 서버 Pawn과 경량 메시, 표현 LOD와 메시 LOD, AnimSequence 재생과 URO·ABA, Mass StateTree와 Puppet의 전투 전환을 설명합니다.">
+  <title>Mass Characters 공부 · UE 학습 노트</title>
+  <link rel="stylesheet" href="assets/study.css">
+  <script defer src="assets/study.js"></script>
+  <style>
+    .article { word-break: keep-all; overflow-wrap: break-word; }
+    .article code { overflow-wrap: anywhere; }
+    .mass-figure { margin: 20px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+    .mass-figure a { display: block; border-radius: 10px 10px 0 0; }
+    .mass-figure a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .mass-figure img { display: block; width: 100%; height: auto; border-radius: inherit; }
+    .mass-figure figcaption { padding: 10px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+    .mass-flow { list-style: none; padding: 0; }
+    .mass-flow li, .split .note-block { min-width: 0; }
+    .mass-flow b { color: var(--accent); }
+    .table-wrap th, .table-wrap td { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+    @media (max-width: 760px) { .table-wrap th, .table-wrap td { padding: 8px 9px; } }
+    @media print { .mass-figure { break-inside: avoid; } }
+    .mass-journey { margin: 22px 0; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+    .mass-journey ol { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 28px; padding: 16px; margin: 0; list-style: none; }
+    .mass-journey li { position: relative; min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+    .mass-journey li:not(:last-child)::after {
+      position: absolute; top: 46px; right: -25px; content: "→"; color: var(--muted); font-weight: 700;
+    }
+    .mass-journey-scene {
+      position: relative; display: grid; place-items: end center; height: 104px; padding-bottom: 15px;
+      background: var(--soft); color: var(--owner); border-radius: 8px 8px 0 0;
+    }
+    .mass-journey-scene::before { position: absolute; inset: auto 12% 14px; border-top: 1px solid var(--line); content: ""; }
+    .mass-journey li:nth-child(2) .mass-journey-scene { color: var(--observer); }
+    .mass-journey li:nth-child(3) .mass-journey-scene { color: var(--muted); }
+    .mass-soldier { position: relative; display: block; width: 1.1em; height: 1em; font-size: 66px; }
+    .mass-journey li:nth-child(2) .mass-soldier { font-size: 48px; }
+    .mass-journey li:nth-child(3) .mass-soldier { font-size: 34px; }
+    .mass-soldier span { position: absolute; display: block; background: currentColor; }
+    .mass-soldier .helmet { top: 0; left: .41em; width: .29em; height: .24em; border-radius: .15em .15em .06em .06em; }
+    .mass-soldier .armor { top: .27em; left: .37em; width: .36em; height: .35em; border-radius: .08em .08em .04em .04em; }
+    .mass-soldier .arm, .mass-soldier .leg { width: .11em; border-radius: .06em; transform-origin: top center; }
+    .mass-soldier .arm { top: .3em; height: .32em; }
+    .mass-soldier .leg { top: .56em; height: .42em; }
+    .mass-soldier .arm-left { left: .33em; transform: rotate(34deg); }
+    .mass-soldier .arm-right { right: .33em; transform: rotate(-30deg); }
+    .mass-soldier .leg-left { left: .43em; transform: rotate(29deg); }
+    .mass-soldier .leg-right { right: .43em; transform: rotate(-25deg); }
+    .mass-journey li:nth-child(3) .arm { transform: rotate(90deg); }
+    .mass-journey li:nth-child(3) .arm-right { transform: rotate(-90deg); }
+    .mass-journey li:nth-child(3) .leg { transform: none; }
+    .mass-journey-copy { padding: 12px 14px 14px; }
+    .mass-journey-copy h3 { margin: 0 0 4px; font-size: 1rem; }
+    .mass-journey-copy p { margin: 0; font-size: .9rem; }
+    .mass-journey-distance { color: var(--muted); font-size: .8rem; }
+    .mass-journey figcaption { padding: 10px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+    @media screen and (max-width: 880px) {
+      .mass-journey ol { grid-template-columns: 1fr; gap: 24px; padding: 12px; }
+      .mass-journey li { display: grid; grid-template-columns: 76px minmax(0,1fr); }
+      .mass-journey-scene { height: auto; min-height: 92px; border-radius: 8px 0 0 8px; }
+      .mass-journey li:not(:last-child)::after { top: auto; right: auto; bottom: -25px; left: 34px; content: "↓"; }
+    }
+    .mass-wolf { position: relative; display: block; width: 84px; height: 49px; }
+    .mass-wolf::after {
+      position: absolute; inset: 0; content: ""; background: currentColor;
+      clip-path: polygon(0% 33%, 15% 52%, 24% 44%, 31% 28%, 60% 28%, 71% 18%, 76% 1%, 82% 15%, 89% 19%, 92% 28%, 100% 31%, 98% 42%, 85% 44%, 79% 62%, 80% 98%, 73% 98%, 68% 65%, 49% 63%, 42% 77%, 40% 98%, 33% 98%, 31% 76%, 36% 55%, 27% 55%, 16% 66%, 6% 56%);
+    }
+    .mass-wolf-capsule::before { position: absolute; inset: -8px -4px -4px; border: 1px dashed currentColor; border-radius: 32px; content: ""; }
+    .mass-puppet-journey dl { margin: 10px 0 0; padding-top: 6px; border-top: 1px solid var(--line); font-size: .9rem; }
+    .mass-puppet-journey dt { font-weight: 650; color: var(--accent); }
+    .mass-puppet-journey dd { margin: 0 0 6px; }
+    @media screen and (max-width: 880px) {
+      .mass-wolf { width: 56px; height: 34px; }
+      .mass-puppet-journey .mass-journey-scene { align-items: center; padding-bottom: 0; }
+      .mass-puppet-journey .mass-journey-scene::before { bottom: calc(50% - 18px); }
+    }
+    .mass-lod-diagram { margin: 20px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+    .mass-lod-graph { padding: 16px; }
+    .mass-lod-origin {
+      position: relative; width: fit-content; margin: 0 auto 29px; padding: 6px 12px;
+      border: 1px solid var(--line); border-radius: 8px; background: var(--soft); text-align: center;
+    }
+    .mass-lod-origin::after {
+      position: absolute; top: 100%; left: 50%; height: 16px; border-left: 1px solid var(--line); content: "";
+    }
+    .mass-lod-paths { position: relative; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+    .mass-lod-paths::before {
+      position: absolute; inset: -14px calc(25% - 4px) auto; border-top: 1px solid var(--line); content: "";
+    }
+    .mass-lod-path {
+      position: relative; display: flex; align-items: center; gap: 10px; padding: 12px;
+      min-width: 0; border: 1px solid var(--line); border-radius: 8px;
+    }
+    .mass-lod-path::before {
+      position: absolute; left: 50%; top: -14px; height: 13px; border-left: 1px solid var(--line); content: "";
+    }
+    .mass-lod-path .mass-soldier { flex: none; font-size: 50px; color: var(--owner); }
+    .mass-lod-path:last-child .mass-soldier { color: var(--observer); }
+    .mass-lod-path h3 { margin: 0 0 4px; font-size: 1rem; }
+    .mass-lod-path p { margin: 0; font-size: .9rem; }
+    .mass-lod-diagram figcaption { padding: 10px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+    @media screen and (max-width: 640px) {
+      .mass-lod-origin { margin-bottom: 12px; }
+      .mass-lod-paths { grid-template-columns: 1fr; gap: 8px; }
+      .mass-lod-origin::after, .mass-lod-paths::before, .mass-lod-path::before { content: none; }
+    }
+    @media print { .mass-journey, .mass-lod-diagram { break-inside: avoid; } }
+  </style>
+</head>
+<body data-page="mass-characters">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="index.html"><span>UE</span> STUDY NOTES</a>
+    <div class="search-wrap"><label class="sr-only" for="article-search">Mass Characters 문서 검색</label><input id="article-search" type="search" placeholder="검색 · NetID, AnimSequence, URO…" autocomplete="off" aria-controls="search-results" aria-expanded="false"><div id="search-results" class="search-results" hidden></div></div>
+    <div class="top-actions"><button type="button" data-theme-toggle aria-label="어두운 화면으로 전환">화면 테마</button><button type="button" id="print-button">인쇄</button></div>
+  </div></header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="문서 목차">
+      <div class="sidebar-label">MASS CHARACTERS</div>
+      <nav aria-label="Mass Characters 목차">
+        <a href="#components">서버와 클라이언트 구성</a>
+        <a href="#roles">CMC·Mover와 역할 비교</a>
+        <a href="#replication">서버의 Pawn 복제 판단</a>
+        <a href="#handoff">경량 메시와 Pawn 전환</a>
+        <a href="#representation-mesh-lod">표현 LOD와 메시 LOD</a>
+        <a href="#animation">경량 애니메이션 재생</a>
+        <a href="#animation-update">URO·ABA와 스키닝 갱신</a>
+        <a href="#local-crowd">클라이언트 전용 주민</a>
+        <a href="#mass-state-tree-puppet">Mass StateTree와 Puppet</a>
+        <a href="#observe">실습에서 볼 것</a>
+        <a href="#sources">공식 문서와 소스</a>
+      </nav>
+      <div class="side-note"><a href="character-movement.html#network-roles">CMC 네트워크로 이동</a><br><a href="index.html">← 전체 학습 문서</a></div>
+    </aside>
+    <main class="article" id="main">
+      <header class="hero">
+        <h1>Mass Characters 공부</h1>
+        <p class="lead">같은 서버 Pawn을 한 화면에는 실제 캐릭터로, 다른 화면에는 경량 메시로 보여줄 수 있습니다. 누가 이동을 계산하고, 어떻게 외형과 애니메이션을 그리는지 그림으로 따라갑니다.</p>
+        <div class="meta"><span class="badge">Unreal Engine 5.9.0</span><span>실험적 플러그인 · 기본 비활성화</span><span>2026-12-01</span></div>
+      </header>
+
+      <section class="section" id="components" data-search data-title="서버와 클라이언트의 Mass Characters 구성" data-keywords="MassCharacterComponent InstancedSkinnedMeshComponent SkeletalMeshComponent SkinnedMeshComponent MassVisualizer NetID EntityHandle 로컬 엔티티 CMC 소유 Pawn 30명 서버 비용">
+        <h2>서버에는 Pawn, 클라이언트에는 두 가지 표현</h2>
+        <figure class="mass-figure">
+          <a href="assets/mass-characters/pawn-components.png" aria-label="서버와 클라이언트 구성 그림 원본 열기"><img src="assets/mass-characters/pawn-components.png" width="2280" height="1280" decoding="async" alt="서버의 원격 병사 30명 모두 실제 캐릭터. 예시 클라이언트에는 2명의 실제 복제 캐릭터와 28명의 경량 인스턴스가 표시됩니다."></a>
+          <figcaption>원격 병사 2명과 경량 표현 28명이 각각 복제·표시 조건을 충족한 예입니다. 그림을 누르면 원본이 열립니다.</figcaption>
+        </figure>
+        <ul class="plain-list">
+          <li><b>Pawn과 엔티티 연결</b> <code>MassCharacterComponent</code>는 서버의 엔티티 핸들을 보관합니다. 클라이언트에 실제 Pawn도 도착하면 같은 <code>NetID</code>로 로컬 엔티티와 매칭합니다.</li>
+          <li><b>외형 처리</b> 실제 Pawn에는 <code>SkeletalMeshComponent</code>가 붙습니다. 경량 표현은 별도 <code>AMassVisualizer</code>의 공유 <code>InstancedSkinnedMeshComponent</code>에 캐릭터별 인스턴스로 들어갑니다. 두 메시 컴포넌트는 모두 <code>SkinnedMeshComponent</code>를 상속하며 같은 메시 에셋을 쓸 수 있습니다. 폴리곤 수와 상세 수준은 외형 설정에서 결정합니다.</li>
+          <li><b>클라이언트 비용</b> 경량 표현만 있는 상대는 그 클라이언트에 개별 <code>ACharacter</code>와 CMC가 없어 생성·갱신 비용을 덜 수 있습니다. 서버는 병사 30명의 이동·충돌·판정을 처리합니다. 경량 인스턴스에도 스키닝과 그리기 비용이 듭니다.</li>
+        </ul>
+        <details>
+          <summary>경량 표현이 28명이면 드로우 콜도 28번일까요?</summary>
+          <p>28은 이 화면의 원격 캐릭터 인스턴스 수입니다. 같은 메시와 재질을 쓰는 인스턴스는 한 번에 그릴 수 있고, 한 인스턴스도 재질 섹션이나 그림자 패스에 따라 여러 번 그려질 수 있습니다.</p>
+          <p>같은 카메라로 30명의 위치와 외형을 고정하고 표현 방식만 바꾸세요. 클라이언트에서 캐릭터 갱신 시간, <code>Draws</code> 호출 수, GPU의 스키닝·그리기 시간을 나눠 비교합니다. <a href="lessons/0006-render-thread-gpu.html#lesson-concept">프레임 수치 읽기</a></p>
+        </details>
+        <p class="section-intro"><span>MassCharacterComponent.cpp · 엔티티 핸들과 NetID</span> · <span>MassVisualizationComponent.cpp · 1433줄부터 공유 컴포넌트 생성</span></p>
+      </section>
+
+
+      <section class="section" id="roles" data-search data-title="CMC·Mover·Mass Characters 역할 비교" data-keywords="Character Movement Component ACharacter Mover modular movement rollback 롤백 Network Prediction Mass Entity Fragment Processor 멀티">
+        <h2>캐릭터가 움직이는 일과 상대에게 보여주는 일</h2>
+        <div class="table-wrap"><table>
+          <caption class="sr-only">CMC, Mover, Mass Characters의 책임과 결과</caption>
+          <thead><tr><th scope="col">기능</th><th scope="col">답하는 질문</th><th scope="col">예시</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Character Movement Component (CMC)</th><td>이 <code>ACharacter</code>가 입력과 충돌에 따라 어떻게 이동할까?</td><td>W 입력으로 걷기, 경사면 처리, 점프, 서버 검증 후 위치 보정과 저장한 이동 재실행.</td></tr>
+            <tr><th scope="row">Mover</th><td>이 액터의 이동을 모드와 동작 단위로 조합하고 네트워크에서 어떻게 재현할까?</td><td>걷기·낙하 모드와 추가 이동을 조합합니다. Network Prediction 또는 Chaos Networked Physics 경로로 롤백을 지원합니다.</td></tr>
+            <tr><th scope="row">Mass Characters</th><td>서버에 있는 이 Pawn을 각 관찰자에게 어떤 형태로 보내고 보여줄까?</td><td>복제 대상으로 선정된 관찰자에게 실제 Pawn을 보내고, 다른 관찰자에게는 경량 스킨드 메시 인스턴스를 표시할 수 있습니다.</td></tr>
+          </tbody>
+        </table></div>
+        <p>예를 들어 서버가 <b>캐릭터 C의 걸음</b>을 CMC로 계산하면, Pawn의 위치·방향 같은 결과로 원격 화면의 표현을 갱신할 수 있습니다. <code>UMassCharacterComponent</code>는 서버 Pawn에 대응하는 Mass 엔티티를 준비하는 진입점입니다. 실제 Pawn의 이동 모드, 충돌, 게임 판정은 기존 Pawn 쪽에서 처리합니다.</p>
+        <p><b>Mass Entity</b>는 위치·속도 같은 데이터를 조각(Fragment)으로 담고 처리기(Processor)가 여러 엔티티의 데이터를 묶어 다루는 기반입니다. Mass Characters는 이 기반과 복제·표시 기능을 기존 Pawn에 연결합니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-mass-entity-in-unreal-engine">Epic · Mass Entity 개요</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/mover-in-unreal-engine">Epic · Mover</a> · <a href="character-movement.html#network-roles">CMC 공부 · 네트워크 역할</a></p>
+      </section>
+
+      <section class="section" id="replication" data-search data-title="서버의 선택적 Pawn 복제 · Iris·중요도·근접·예산" data-keywords="Selective Pawn Replication owning connection replication budget significance Iris MinPawnsPerClient MaxPawnsPerClient ProximityReplicateCount 시야 거리 근접 유지 시간">
+        <h2>서버는 클라이언트별로 실제 Pawn 복제를 판단합니다</h2>
+        <p>선택적 Pawn 복제를 구성하면 서버의 <code>UMassCharacterPawnReplicationFilterProcessor</code>가 연결별로 실제 Pawn의 복제를 판단합니다. 이 경로는 <b>Iris 복제 시스템</b>을 사용합니다. 복제할 Pawn 수에 예산이 있으므로, 같은 거리에서도 관찰 위치와 다른 후보에 따라 결과가 달라질 수 있습니다.</p>
+        <ul class="plain-list">
+          <li><b>내가 조종하는 Pawn</b>은 해당 연결의 소유 Pawn이므로 선택적 필터에서 유지합니다.</li>
+          <li><b>다른 플레이어의 Pawn과 NPC</b>는 거리와 카메라 시야 등을 쓰는 중요도 계산, 연결별 개수 예산을 따릅니다. 근접 강제 복제를 설정하면 그 조건을 만족하는 일부 후보에 우선권을 줍니다.</li>
+          <li><b>이미 복제된 Pawn</b>은 중간 중요도 구간에서 일정 시간 유지할 수 있습니다. 경계에서 실제 Pawn이 자주 생겼다 사라지는 일을 줄이는 데 쓰입니다.</li>
+        </ul>
+        <div class="callout"><p>광장에서 같은 <b>캐릭터 C</b>를 보고 있는 A와 B를 생각해 보세요. 서버가 A에게 C의 실제 Pawn 복제를 허용하고 B에게는 경량 표현용 엔티티 데이터만 보내는 상황이 가능합니다. C의 소유자 화면에는 자기 Pawn이 계속 있습니다.</p></div>
+        <p class="section-intro"><span>MassCharacterProcessors.cpp · 328줄 UMassCharacterPawnReplicationFilterProcessor의 Execute, 557줄 ProximityDistanceSq로 근접 후보 검사, 711줄부터 소유 Pawn 및 유지 조건</span></p>
+      </section>
+
+      <section class="section" id="handoff" data-search data-title="멀티플레이 실제 Pawn과 경량 스킨드 메시 전환" data-keywords="Actor SkinnedMeshInstance 전환 복귀 Mass Replication CosmeticsReady Waiting Ready Hidden Visible UpdatePawnVisualizationStatus Interpolation LOD">
+        <h2>복제가 허용된 시점과 실제 Pawn이 보이는 시점</h2>
+        <p class="section-intro"><a href="lessons/0003-mass-visual-handoff.html">3분 실습 · 각 관찰자에게 보일 캐릭터 예측</a></p>
+        <figure class="mass-figure">
+          <a href="assets/mass-characters/pawn-switching.png"><img src="assets/mass-characters/pawn-switching.png" width="2480" height="1992" loading="lazy" decoding="async" alt="같은 서버 Pawn에 대해 연결 A와 B가 서로 다른 표현을 받는 예와 A 화면의 전환 순서. 경량 메시에서 Pawn 복제 허용과 도착, 외형 준비를 거쳐 실제 Pawn을 표시하고, 복제 범위에서 빠지면 경량 표시로 돌아갈 수 있습니다."></a>
+          <figcaption><b>예시 개념도</b> 먼저 서버가 연결별로 복제를 판단하고, 나중에 클라이언트가 도착한 Pawn의 외형 준비 상태에 따라 표시를 바꿉니다. 그림을 선택하면 원본 PNG가 열립니다.</figcaption>
+        </figure>
+        <ol class="steps">
+          <li><b>경량 표현으로 상대가 보임</b><p>그 연결에 실제 Pawn이 없고 유효한 Mass 엔티티 표현이 있으면, 복제받은 위치·방향·속도 등의 정보를 부드럽게 이어서 스킨드 메시 인스턴스(Skinned Mesh Instance)를 보여줍니다.</p></li>
+          <li><b>실제 Pawn이 복제되고 외형을 준비함</b><p>서버가 이 연결에 실제 Pawn 복제를 허용하면 클라이언트에 Pawn이 들어옵니다. 외형 준비 상태(Cosmetics Ready)를 아직 충족하지 않으면 유효한 경량 표현을 유지하고, 플러그인의 Pawn 외형 가시성 상태는 Hidden입니다.</p></li>
+          <li><b>외형 준비 뒤 실제 Pawn을 표시함</b><p>클라이언트가 같은 네트워크 ID의 유효한 복제 캐릭터와 준비 완료를 확인하면, Pawn 외형의 가시성 상태를 Visible로 바꾸고 기존 인스턴스 표현에서 전환합니다.</p></li>
+          <li><b>실제 Pawn의 복제가 빠지면 경량 표현으로 돌아갈 수 있음</b><p>서버가 이 연결의 실제 Pawn 복제를 중단하고 그 Pawn이 클라이언트에서 정리되면, Mass 엔티티와 사용할 외형이 여전히 유효할 때 경량 메시로 돌아갈 수 있습니다. 거리·가시성으로 표현 상세 수준(Level of Detail, LOD)이 꺼진 상태라면 표시를 생략할 수 있습니다.</p></li>
+        </ol>
+        <details>
+          <summary>외형 준비를 코드에서 확인하는 지점</summary>
+          <p><code>UMassCharacterSubsystem::UpdatePawnVisualizationStatus</code>가 네트워크 ID로 복제 Pawn을 찾고 <code>UpdateCosmeticsReadyState</code>를 호출합니다. 로컬 5.9.0에는 <code>Waiting</code> 상태로 들어갔을 때 초기화 프레임과의 차이가 5를 넘어야 <code>Ready</code>가 되는 분기가 있습니다. 기본 컴포넌트는 Loading 상태에서 시작합니다. 외형 로딩 완료를 준비 상태에 연결하는 경로와 가시성이 적용되는 메시 구성도 프로젝트에서 사용하는 컴포넌트 구현과 함께 확인합니다.</p>
+          <p><strong>예시</strong> 초기화 프레임이 100이라면 프레임 105에서 차이는 정확히 5라서 아직 기다립니다. 프레임 106에서 다시 검사하면 차이가 6이므로 이 대기 조건을 통과합니다. 이 계산은 <code>Waiting</code>에 들어간 경우에만 적용됩니다. Pawn이 도착한 순간부터 언제나 여섯 프레임 뒤에 보인다는 뜻으로 해석하면 안 됩니다.</p>
+          <p><span>MassCharacterSubsystem.cpp · 288줄 UpdatePawnVisualizationStatus</span> · <span>MassCharacterComponent.cpp · 94줄 UpdateCosmeticsReadyState</span></p>
+        </details>
+      </section>
+
+      <section class="section" id="representation-mesh-lod" data-search data-title="표현 LOD와 메시 LOD · 같은 병사 메시를 두 방식으로 그리기" data-keywords="표현 LOD 메시 LOD Representation LOD Mesh LOD Skeletal Mesh Level of Detail SK_Soldier 같은 메시 같은 에셋 폴리곤 삼각형 경량 메시 InstancedSkinnedMeshComponent">
+        <h2>같은 병사 메시에서 표현 LOD와 메시 LOD 구분하기</h2>
+        <p>이 문서의 <strong>경량 메시</strong>는 클라이언트가 Mass 병사를 <code>InstancedSkinnedMeshComponent</code>의 인스턴스로 그리는 표현입니다. 실제 Pawn의 몸 메시와 Mass의 경량 표시용 에셋에 같은 스켈레탈 메시(예시 이름 <code>SK_Soldier</code>)를 지정할 수 있습니다. 경량 표현에서는 여러 병사가 공유 컴포넌트에 위치와 애니메이션 인덱스를 각각 가진 인스턴스로 들어갑니다. <span>로컬 소스 · MassCharacterTypes.h, 79줄 SkinnedAsset</span></p>
+
+        <figure class="mass-lod-diagram" aria-labelledby="mass-lod-caption">
+          <div class="mass-lod-graph">
+            <div class="mass-lod-origin">공통 스켈레탈 메시 <code>SK_Soldier</code> · 메시 LOD 0</div>
+            <div class="mass-lod-paths">
+              <div class="mass-lod-path">
+                <span class="mass-soldier" aria-hidden="true"><span class="helmet"></span><span class="armor"></span><span class="arm arm-left"></span><span class="arm arm-right"></span><span class="leg leg-left"></span><span class="leg leg-right"></span></span>
+                <div><h3>실제 Pawn으로 표시</h3><p>병사 자신이 가진 <code>SkeletalMeshComponent</code>로 그립니다.</p></div>
+              </div>
+              <div class="mass-lod-path">
+                <span class="mass-soldier" aria-hidden="true"><span class="helmet"></span><span class="armor"></span><span class="arm arm-left"></span><span class="arm arm-right"></span><span class="leg leg-left"></span><span class="leg leg-right"></span></span>
+                <div><h3>Mass 경량 인스턴스로 표시</h3><p>공유 <code>InstancedSkinnedMeshComponent</code>의 한 인스턴스로 그립니다.</p></div>
+              </div>
+            </div>
+          </div>
+          <figcaption id="mass-lod-caption">같은 병사를 두 방식으로 표시하는 경우를 나란히 놓았습니다. 두 경우 모두 같은 메시 에셋의 LOD 0을 사용한다고 가정했습니다.</figcaption>
+        </figure>
+
+        <div class="table-wrap"><table>
+          <caption class="sr-only">같은 병사를 그릴 때 표현 LOD와 메시 LOD가 바꾸는 것</caption>
+          <thead><tr><th scope="col">구분</th><th scope="col">바뀌는 것</th><th scope="col">같은 병사 예시</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">표현 상세 수준<br>(Representation LOD)</th><td>이 엔티티를 어떤 방식으로 보여줄지 정합니다.</td><td>관찰 조건에 따라 실제 Pawn이나 Mass 경량 인스턴스로 보일 수 있고, 표현이 <code>Off</code>이면 표시를 생략합니다. 실제 Pawn의 복제는 서버가 연결별로 판단합니다.</td></tr>
+            <tr><th scope="row">메시 상세 수준<br>(Mesh LOD)</th><td>선택한 표현에서 메시의 어떤 지오메트리 상세도를 그릴지 정합니다.</td><td>경량 인스턴스가 계속 보이는 동안, 일반 스켈레탈 메시의 <code>SK_Soldier</code> LOD 0에서 삼각형을 줄인 LOD 1로 바뀔 수 있습니다.</td></tr>
+          </tbody>
+        </table></div>
+        <p class="section-intro">표시 방식은 같아도 삼각형 수는 달라질 수 있고, 위 그림처럼 같은 메시 LOD를 서로 다른 표시 방식으로 그릴 수도 있습니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-mass-gameplay-in-unreal-engine#massrepresentation">Epic · Mass Representation</a> · <a href="#replication">이 문서 · 연결별 Pawn 복제</a></p>
+      </section>
+
+      <section class="section" id="animation" data-search data-title="경량 메시의 AnimSequence 재생" data-keywords="Animation Sequence Transform Provider AnimSequence AutoPlay AnimInstance Animation Blueprint Montage 몽타주 Blend Space Manual Layer Track SequenceIndex 애니메이션 인덱스">
+        <h2>경량 메시는 AnimSequence를 어떻게 재생할까?</h2>
+        <figure class="mass-figure">
+          <a href="assets/mass-characters/mass-animation.png" aria-label="경량 애니메이션 재생 그림 원본 열기"><img src="assets/mass-characters/mass-animation.png" width="2280" height="1102" loading="lazy" decoding="async" alt="서버가 Idle, Walk, Run 중 시퀀스 번호를 선택하면, 클라이언트가 해당 메시 인스턴스의 트랙을 갱신하고 Transform Provider가 뼈 포즈를 계산합니다."></a>
+          <figcaption>같은 메시를 공유해도 엔티티마다 재생 트랙이 있어서 한 캐릭터는 걷고 다른 캐릭터는 서 있을 수 있습니다.</figcaption>
+        </figure>
+        <ul class="plain-list">
+          <li><b>경량 메시</b> <code>Animation Sequence Transform Provider</code>에 <code>Idle</code>, <code>Walk</code>, <code>Run</code> 등의 <code>AnimSequence</code>를 등록합니다. 기본 자동 재생(AutoPlay)은 서버가 선택한 시퀀스 번호를 받아 클라이언트의 트랙에서 시간을 진행합니다. 같은 걷기 동작을 보더라도 관찰자마다 발 디딤 시점은 다를 수 있습니다.</li>
+          <li><b>실제 Pawn</b> 자기 <code>SkeletalMeshComponent</code>의 <code>AnimInstance</code>에서 Animation Blueprint와 몽타주를 사용할 수 있습니다. 경량 메시에서 같은 공격 동작을 보여주려면 프로젝트가 <strong>공격 시퀀스와 재생 위치를 수동 레이어(Manual Layer)에 전달</strong>하는 식으로 구성합니다. 이동 동작을 섞는 블렌드 스페이스(Blend Space) 레이어도 사용할 수 있습니다.</li>
+        </ul>
+        <p class="section-intro"><span>MassCharacterProcessors.cpp · 889줄 UMassCharacterInstancedAnimationCalculatorProcessor의 Execute에서 서버 선택, 954줄 UMassCharacterInstancedAnimationProcessor의 Execute에서 클라이언트 적용</span> · <span>AnimSequenceTransformProviderData.h · 220줄 FAnimSequenceTrackAutoPlayData 자동 재생 데이터</span></p>
+      </section>
+
+      <section class="section" id="animation-update" data-search data-title="URO·ABA와 Mass 경량 메시의 애니메이션 갱신" data-keywords="Update Rate Optimizations Animation Budget Allocator URO ABA USkeletalMeshComponentBudgeted InstancedSkinnedMeshComponent Animation Sequence Transform Provider Animation Min Screen Size Nanite Bind Pose 바인드 포즈 포즈 평가 갱신 빈도 스키닝 꺼짐">
+        <h2>병사가 멀어지면 애니메이션은 어떻게 바뀔까?</h2>
+        <p class="section-intro">같은 서버 병사를 보는 원격 클라이언트 한 대를 기준으로 합니다. 실제 Pawn에서는 설정에 따라 URO 또는 ABA가 포즈 갱신을 조절하고, 경량 메시로 전환되면 Transform Provider가 인스턴스의 포즈를 계산합니다.</p>
+        <figure class="mass-journey" aria-labelledby="mass-journey-caption">
+          <ol role="list">
+            <li>
+              <div class="mass-journey-scene" aria-hidden="true"><span class="mass-soldier"><span class="helmet"></span><span class="armor"></span><span class="arm arm-left"></span><span class="arm arm-right"></span><span class="leg leg-left"></span><span class="leg leg-right"></span></span></div>
+              <div class="mass-journey-copy">
+                <span class="mass-journey-distance">가까이</span>
+                <h3>실제 Pawn</h3>
+                <p>몸 메시의 <code>AnimInstance</code>가 포즈를 평가합니다. 설정에 따라 <strong>URO 또는 ABA</strong>가 갱신 빈도를 조절합니다.</p>
+              </div>
+            </li>
+            <li>
+              <div class="mass-journey-scene" aria-hidden="true"><span class="mass-soldier"><span class="helmet"></span><span class="armor"></span><span class="arm arm-left"></span><span class="arm arm-right"></span><span class="leg leg-left"></span><span class="leg leg-right"></span></span></div>
+              <div class="mass-journey-copy">
+                <span class="mass-journey-distance">멀어짐</span>
+                <h3>Mass 경량 메시</h3>
+                <p>Mass가 동작을 전달합니다. <strong>Animation Sequence Transform Provider</strong>가 <code>Walk</code>의 재생 시간에 맞춰 포즈를 계산합니다.</p>
+              </div>
+            </li>
+            <li>
+              <div class="mass-journey-scene" aria-hidden="true"><span class="mass-soldier"><span class="helmet"></span><span class="armor"></span><span class="arm arm-left"></span><span class="arm arm-right"></span><span class="leg leg-left"></span><span class="leg leg-right"></span></span></div>
+              <div class="mass-journey-copy">
+                <span class="mass-journey-distance">화면에서 아주 작아짐</span>
+                <h3>Nanite 스키닝 꺼짐</h3>
+                <p>표시 중인 Nanite 인스턴스가 크기 기준 아래로 내려가면, 뼈 변형을 끄고 <strong>바인드 포즈(Bind Pose)</strong>로 그릴 수 있습니다.</p>
+              </div>
+            </li>
+          </ol>
+          <figcaption id="mass-journey-caption">관찰자 화면에서 병사가 멀어지는 예시입니다. Pawn 전환은 연결별 중요도와 복제 예산을 따르고, Nanite 스키닝은 화면에서의 크기를 따릅니다. Mass 표현 LOD가 <code>Off</code>에 도달하면 메시 표시도 생략합니다.</figcaption>
+        </figure>
+
+        <div class="table-wrap"><table>
+          <caption class="sr-only">URO, ABA, Mass 경량 메시와 Nanite 스키닝의 적용 대상과 갱신 기준</caption>
+          <thead><tr><th scope="col">기능</th><th scope="col">적용 대상</th><th scope="col">갱신 기준</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Update Rate Optimizations (URO)</th><td>실제 Pawn의 <code>SkeletalMeshComponent</code></td><td>화면 크기 또는 세부 수준(LOD) 규칙에 따라 애니메이션 갱신이나 포즈 평가를 일부 프레임에서 생략합니다.</td></tr>
+            <tr><th scope="row">Animation Budget Allocator (ABA)</th><td>예산 관리가 활성화된 <code>SkeletalMeshComponentBudgeted</code></td><td>등록된 메시의 게임 스레드 시간 예산과 각 메시의 중요도에 따라 갱신 빈도를 조절합니다. 이 메시의 URO는 엔진에서 비활성화합니다.</td></tr>
+            <tr><th scope="row">Animation Sequence Transform Provider</th><td>경량 <code>InstancedSkinnedMeshComponent</code>의 재생 트랙</td><td>렌더러가 활성 트랙에서 현재 시간에 맞는 포즈를 평가합니다. 이 경로에는 URO와 ABA가 적용되지 않습니다.</td></tr>
+            <tr><th scope="row">Animation Min Screen Size</th><td>Nanite 경로로 그리는 인스턴스</td><td>인스턴스가 화면에서 기준 크기보다 작아지면 스키닝을 끄고 바인드 포즈로 그립니다. <code>0</code>이면 <code>r.Skinning.DefaultAnimationMinScreenSize</code> 전역값을 사용합니다.</td></tr>
+          </tbody>
+        </table></div>
+        <p><strong>네트워크 상태와 포즈는 각각 갱신됩니다.</strong> 병사가 계속 걷는 동안 새 <code>Walk</code> 상태가 도착하지 않아도, 클라이언트의 자동 재생 트랙은 진행됩니다. 기본 경량 표현에는 인스턴스마다 몇 프레임에 한 번씩 포즈를 평가하도록 지정하는 URO식 설정이 없습니다.</p>
+        <p class="section-intro"><a href="optimization-character.html#crowd-rates">캐릭터 최적화 실습 · URO와 ABA 설정</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-optimization-in-unreal-engine">Epic · 애니메이션 최적화</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-budget-allocator-in-unreal-engine">Epic · 애니메이션 예산 관리자</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/nanite-foliage#naniteskinningperformancetips">Epic · Nanite 스키닝 최적화</a></p>
+        <p class="section-intro"><span>로컬 소스 · AnimSequenceTransformProvider.cpp, 2305줄 월드 시간과 2392줄 활성 트랙 평가</span> · <span>로컬 소스 · NaniteSkinningUpdateViewData.usf, 180줄 화면 크기 기준</span></p>
+      </section>
+
+      <section class="section" id="local-crowd" data-search data-title="클라이언트 전용 장식 주민" data-keywords="Local Actor Client-Only Actor 로컬 액터 Mass Entity Mass Spawner DoSpawning Mass StateTree Processor 마을 주민 NPC 군중">
+        <h2>클라이언트마다 다른 장식 주민을 채울 수 있습니다</h2>
+        <figure class="mass-figure">
+          <a href="assets/mass-characters/local-mass-crowd.png" aria-label="클라이언트 전용 주민 그림 원본 열기"><img src="assets/mass-characters/local-mass-crowd.png" width="1600" height="900" loading="lazy" decoding="async" alt="서버가 공통 상점과 퀘스트를 처리하는 동안 클라이언트 A와 B는 각자 다른 위치에 장식용 Mass 주민을 생성하고 움직입니다."></a>
+          <figcaption>같은 광장을 보더라도 장식 주민의 수와 위치, 걷는 타이밍은 클라이언트마다 달라질 수 있습니다.</figcaption>
+        </figure>
+        <ul class="plain-list">
+          <li><b>로컬 스폰</b> 장식 주민용 Mass Entity Config에서 복제 설정을 빼고 클라이언트에서 <code>DoSpawning()</code>을 명시적으로 호출합니다. <code>MassSpawner</code>의 기본 BeginPlay 자동 스폰은 원격 클라이언트를 건너뜁니다.</li>
+          <li><b>로컬 이동과 외형</b> 클라이언트에서 실행되는 Mass Processor가 경유점 이동과 <code>Idle</code>·<code>Walk</code> 선택을 맡고, 같은 스킨드 메시 인스턴스 경로로 표현합니다. 기존 Mass StateTree는 기본적으로 서버와 독립 실행(Standalone)에서 동작하므로 클라이언트 이동 경로를 별도로 구성합니다.</li>
+          <li><b>이름</b> 클라이언트에만 생성한 액터는 <strong>로컬 액터(Local Actor)</strong> 또는 <strong>클라이언트 전용 액터(Client-Only Actor)</strong>입니다. 개별 액터 없이 생성한 주민은 클라이언트 로컬 Mass 엔티티라고 부릅니다.</li>
+        </ul>
+        <p class="section-intro"><span>MassSpawner.cpp · 206줄 BeginPlay의 bAutoSpawnOnBeginPlay 조건</span> · <span>MassStateTreeTypes.h · 25줄 UE::MassStateTree::ExecutionFlags 실행 모드</span></p>
+      </section>
+
+
+      <section class="section" id="mass-state-tree-puppet" data-search data-title="Mass StateTree와 Puppet · 늑대의 순찰·전투·귀환" data-keywords="Mass StateTree Mass Behavior MassStateTreeTrait StateTreeAIComponent Puppet UMassAgentComponent SetPuppetHandle Mass Movement Processor Character Movement Component CMC 늑대 AI 판단 이동 전투용 Character 연결 회수">
+        <h2>늑대의 순찰·교전·귀환은 누가 처리할까?</h2>
+        <p><strong>Mass StateTree</strong>는 StateTree의 상태, 태스크(Task), 전이(Transition)를 Mass 엔티티에서 실행하는 기능입니다. Mass Entity Config의 <code>MassStateTreeTrait</code>에 <b>Mass Behavior</b> 스키마로 만든 StateTree를 지정합니다. 일반 Character의 AI도 <code>AIController</code>에 <code>StateTreeAIComponent</code>를 붙여 StateTree로 구성할 수 있습니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-mass-gameplay-in-unreal-engine#massstatetree">Epic · Mass StateTree</a> · <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Plugins/GameplayStateTreeModule/UStateTreeAIComponentSchema">Epic · 일반 AI의 StateTree 스키마</a></p>
+        <p><strong>Puppet</strong>은 이미 존재하는 Mass 엔티티에 연결한 Actor입니다. 아래는 서버에 늑대 17번 엔티티를 두고, 교전 중에만 전투용 <code>ACharacter</code>를 연결하는 게임 설계 예시입니다. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Plugins/MassActors/UMassAgentSubsystem/MakePuppet">Epic · MakePuppet</a></p>
+
+        <figure class="mass-journey mass-puppet-journey" aria-labelledby="mass-puppet-caption">
+          <ol role="list">
+            <li>
+              <div class="mass-journey-scene" aria-hidden="true"><span class="mass-wolf"></span></div>
+              <div class="mass-journey-copy">
+                <h3>Mass 엔티티로 순찰</h3>
+                <p>서버에서 늑대 17번을 Mass 엔티티로 시뮬레이션합니다.</p>
+                <dl>
+                  <dt>AI 판단</dt><dd>Mass StateTree가 다음 순찰 지점을 고릅니다.</dd>
+                  <dt>이동</dt><dd>Mass 이동 처리기(Processor)가 위치와 방향을 갱신합니다.</dd>
+                </dl>
+              </div>
+            </li>
+            <li>
+              <div class="mass-journey-scene" aria-hidden="true"><span class="mass-wolf mass-wolf-capsule"></span></div>
+              <div class="mass-journey-copy">
+                <h3>전투용 Character 연결</h3>
+                <p>플레이어를 발견하면 Character를 준비해 17번에 연결합니다.</p>
+                <dl>
+                  <dt>AI 판단</dt><dd>같은 Mass StateTree가 추격 대상과 공격 시점을 결정합니다.</dd>
+                  <dt>이동</dt><dd>Character Movement Component(CMC)가 캡슐 충돌을 반영해 이동합니다.</dd>
+                </dl>
+              </div>
+            </li>
+            <li>
+              <div class="mass-journey-scene" aria-hidden="true"><span class="mass-wolf"></span></div>
+              <div class="mass-journey-copy">
+                <h3>Character 회수 후 귀환</h3>
+                <p>교전이 끝나면 마지막 위치를 기록하고 Character를 분리해 회수합니다.</p>
+                <dl>
+                  <dt>AI 판단</dt><dd>Mass StateTree가 귀환 상태로 전이하고 귀환 지점을 정합니다.</dd>
+                  <dt>이동</dt><dd>Mass 이동 처리기가 마지막 위치에서 귀환 이동을 이어갑니다.</dd>
+                </dl>
+              </div>
+            </li>
+          </ol>
+          <figcaption id="mass-puppet-caption">같은 늑대 17번의 서버 동작입니다. 가운데 점선은 전투 중 Character에 붙은 충돌 영역을 나타냅니다. 이 구성에서는 AI 판단은 Mass StateTree가 이어서 맡고, 전투가 시작되고 끝날 때 이동을 계산하는 쪽이 바뀝니다.</figcaption>
+        </figure>
+
+        <ul class="plain-list">
+          <li><b>연결</b> Mass 스포너는 준비된 Actor의 <code>UMassAgentComponent::SetPuppetHandle()</code>에 기존 엔티티 핸들을 넘깁니다. 전투 진입 시점과 공격 실행 방식은 게임 로직에서 정합니다. <span>로컬 소스 · MassActorSpawnerSubsystem.cpp 474줄</span></li>
+          <li><b>이동 인계</b> Character를 붙일 때 Mass의 위치·방향·속도를 전달합니다. 교전 중에는 CMC가 계산한 위치를 Mass에 반영하고, Mass 이동 처리기는 해당 엔티티를 건너뛰도록 구성합니다. 분리할 때는 마지막 위치와 속도에서 Mass 이동을 재개합니다.</li>
+          <li><b>상태 보관</b> 체력이나 어그로, 재사용 가능 시각은 계속 살아 있는 엔티티의 데이터 조각(Fragment)이나 서버 저장소에 둡니다. 예를 들어 전투 뒤 체력이 80이라면, Actor를 회수해도 그 값으로 귀환을 이어갑니다.</li>
+        </ul>
+        <p class="section-intro">이 그림은 <b>서버에서 전투용 Pawn을 언제 붙일지</b>에 관한 예시입니다. 앞의 선택적 복제는 <b>이미 서버에 있는 Pawn을 어느 클라이언트에 보낼지</b> 결정합니다. <a href="optimization-character.html#server-entity">캐릭터 최적화 · 서버의 늑대 17번 설계</a> · <a href="#replication">이 문서 · 연결별 Pawn 복제</a></p>
+      </section>
+      <section class="section" id="observe" data-search data-title="멀티플레이 관찰 예 · 세 창에서 복제와 표시 확인" data-keywords="실습 관찰 네트워크 Pawn 생성 인스턴스 significance cosmetics Game Feature Action Mass Characters Setup 진단">
+        <h2>멀티플레이에서 무엇을 비교할까?</h2>
+        <p>Mass Characters가 구성된 세션을 기준으로, 서버에서 <b>같은 캐릭터 C</b>를 유지한 채 관찰자 B의 거리나 카메라 방향만 바꿔 봅니다. 관찰자 A를 그대로 두면 B의 변화가 연결별 복제 판단 때문인지 확인하기 쉽습니다.</p>
+        <ol class="flow mass-flow" aria-label="멀티플레이에서 확인하는 세 관점">
+          <li class="flow-node"><b>서버</b><span>C가 계속 이동하는지, A와 B의 연결별 실제 Pawn 복제 허용이 어떻게 달라지는지 봅니다.</span></li>
+          <li class="flow-node"><b>관찰자 B</b><span>실제 Pawn이 도착한 순간과 스켈레탈 메시가 화면에 나타난 순간을 각각 기록합니다.</span></li>
+          <li class="flow-node"><b>관찰자 A</b><span>그동안 C가 실제 복제 Pawn으로 계속 보이는지 비교합니다. 같은 서버의 같은 캐릭터를 보고 있는지도 확인합니다.</span></li>
+        </ol>
+        <p><b>구성 진입점</b> 게임 기능 액션의 <code>Mass Characters Setup</code>에 Pawn 클래스, <code>Mass Entity Config</code>, <code>PlayerController</code> 클래스를 연결하는 구조입니다. 엔티티 설정에는 보간·시각화와 선택 복제를 위한 특성(Trait)을 구성합니다. 실제 세션에서는 프로젝트의 Iris 필터에 <code>MassCharacterGrid</code>가 등록됐는지와 경량 표현에 쓸 스킨드 메시가 준비됐는지도 확인합니다. <span>GameFeatureAction_MassCharactersSetup.h · 45~53줄 PawnClass, EntityConfigAsset, PlayerControllerClass</span></p>
+        <p class="section-intro">성능을 비교할 때는 서버의 이동 시간, 연결당 복제 Pawn 수와 대역폭, 클라이언트의 애니메이션과 메시 처리 시간을 각각 기록합니다.</p>
+      </section>
+
+      <section class="section" id="sources" data-search data-title="Mass Characters 공식 문서와 UE 5.9 로컬 소스" data-keywords="uplugin Experimental MassCharactersRuntime MassGameplay MassCharacterComponent MassCharacterTraits">
+        <h2>공식 문서와 소스에서 이어 보기</h2>
+        <ul class="source-list">
+          <li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-5-9-release-notes#gameplayaiandmass">Epic · Unreal Engine 5.9 릴리스 노트</a><small>캐릭터 보간, 시각화, 선택적 Pawn 복제, 게임 기능 액션.</small></li>
+          <li><span>MassCharacters.uplugin</span><small>실험적 플러그인, 기본 비활성화, MassCharactersRuntime과 MassGameplay 의존.</small></li>
+          <li><span>MassCharacterComponent.h</span><small>34~38줄 · UMassCharacterComponent가 연결하는 서버 Pawn과 원격 경량 표현의 관계.</small></li>
+          <li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/understanding-networked-movement-in-the-character-movement-component-for-unreal-engine">Epic · Character Movement Component의 네트워크 이동</a><small>소유 클라이언트 예측, 서버 검증과 보정, 관찰자 스무딩.</small></li>
+        </ul>
+      </section>
+      <footer class="footer"><a href="character-movement.html#network-roles">CMC 4단계</a> · <a href="index.html">UE 학습 노트 목록</a></footer>
+    </main>
+  </div>
+</body>
+</html>

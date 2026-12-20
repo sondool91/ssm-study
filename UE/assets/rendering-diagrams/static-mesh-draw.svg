@@ -1,0 +1,115 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 660" width="1120" height="660" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">상자 하나가 두 패스에서 그려지기까지</title>
+  <desc id="desc">위쪽은 액터의 컴포넌트와 렌더 프록시가 메시 정보를 준비하고 패스별 명령을 캐시하는 과정이다. 아래쪽은 한 뷰에서 보이는 상자의 명령을 선택해 깊이와 베이스 패스에 각각 한 번씩 기록하고 그래픽 큐로 제출하는 과정이다.</desc>
+  <defs>
+    <style>
+      text{font-family:"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;fill:#142c49}
+      .tag{font-size:18px;font-weight:700;fill:#fff}
+      .line{font-size:18px;font-weight:600}
+      .sub{font-size:16px;fill:#425b76}
+      .head{font-size:20px;font-weight:700}
+      .mini{font-size:14px;font-weight:700}
+      .mono{font:16px Consolas,monospace;fill:#214b88}
+      .link{fill:none;stroke:#7d94b4;stroke-width:2.5;marker-end:url(#arrow)}
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6.2" refY="4" orient="auto"><path d="M0 0 7 4 0 8 2 4Z" fill="#7d94b4"/></marker>
+    <path id="top" d="M0-58 64-31 0-4-64-31Z"/>
+    <path id="left" d="M-64-31 0-4 0 61-64 34Z"/>
+    <path id="right" d="M0-4 64-31 64 34 0 61Z"/>
+    <g id="box" stroke="#663718" stroke-width="1.5" stroke-linejoin="round">
+      <use href="#left" fill="#d88740"/><use href="#right" fill="#a35829"/><use href="#top" fill="#ffcb79"/>
+      <path d="M-48-38 16-11M-32-45 32-18M-16-51 48-24" stroke="#bb7129" fill="none"/>
+      <path d="M-64-16 0 11 64-16M-64 2 0 29 64 2M-64 19 0 46 64 19" stroke="#6e3d1c" fill="none"/>
+      <path d="M-57-19 -7 42M-57 21 -7 2M7 43 57-18" fill="none" stroke="#683817" stroke-width="10"/>
+      <path d="M-57-19 -7 42M-57 21 -7 2M7 43 57-18" fill="none" stroke="#ffbe68" stroke-width="7"/>
+      <path d="M-57-19 -7 42M-57 21 -7 2M7 43 57-18" fill="none" stroke="#653817" stroke-width="3" stroke-linecap="round" stroke-dasharray=".1 300"/>
+    </g>
+    <g id="wire" stroke="#3576c2" stroke-width="2" stroke-linejoin="round">
+      <use href="#left" fill="#c9defa"/><use href="#right" fill="#96c0f7"/><use href="#top" fill="#e9f3ff"/>
+      <path d="M0-58V-4L-64 34M0-4 64 34M0 61V-4" fill="none"/>
+      <path d="M-64-31 0-4 64-31M0-58 64-31V34L0 61-64 34V-31Z" fill="none" stroke="#1b528e" stroke-linecap="round" stroke-width="7" stroke-dasharray=".1 69.35"/>
+    </g>
+    <g id="camera">
+      <path d="M-60-9 82-56V56L-60 9Z" fill="#dbf4ee" stroke="#258d83" stroke-width="2" stroke-dasharray="6 4"/>
+      <path d="M-100-17h35v34h-35zM-64-7-50-15V15L-64 7Z" fill="#1c485c" stroke="#1c485c" stroke-linejoin="round" stroke-width="4"/>
+      <use href="#box" transform="translate(36 0) scale(.5)"/>
+    </g>
+    <linearGradient id="depth" x2="0" y2="1"><stop stop-color="#7f93af"/><stop offset=".58" stop-color="#f5faff"/><stop offset="1" stop-color="#b1c2db"/></linearGradient>
+  </defs>
+  <rect width="1120" height="660" fill="#fff"/>
+  <rect x="16" y="16" width="1088" height="290" rx="16" fill="#eff5ff"/>
+  <rect x="34" y="32" width="160" height="38" rx="8" fill="#245db5"/>
+  <text x="114" y="58" text-anchor="middle" class="tag">A · 씬 등록 시</text>
+  <text x="212" y="58" class="line">같은 상태에서 여러 프레임에 쓸 명령을 준비한다</text>
+  <text x="1080" y="57" class="sub" text-anchor="end">UE 5.9  /  일반 스태틱 메시</text>
+  <g text-anchor="middle">
+    <g transform="translate(157 143)">
+      <path d="M-101 26 0-16 101 26 0 69Z" fill="#dce6f6"/>
+      <use href="#box" transform="translate(0 -6) scale(.88)"/>
+      <text class="head" y="88">1. 상자 배치</text>
+      <text class="mono" y="113">UStaticMeshComponent</text><text class="sub" y="137">메시 에셋 · 위치 · 재질</text>
+    </g>
+    <g transform="translate(420 143)">
+      <use href="#wire" transform="scale(.9)"/>
+      <text class="head" y="88">2. 렌더 프록시 생성</text>
+      <text class="mono" y="113">FStaticMeshSceneProxy</text><text class="sub" y="137">렌더러가 읽을 상자 정보</text>
+    </g>
+    <g transform="translate(687 143)">
+      <rect x="-95" y="-50" width="190" height="105" rx="9" fill="#fff" stroke="#8baddd" stroke-width="2"/>
+      <path d="M-75-31h51V18h-51Z M-75-31-24 18" fill="#c1dafe" stroke="#2763b8" stroke-width="2.5"/>
+      <text x="28" y="-14" class="mini">삼각형 12개</text><text x="28" y="10" class="mini">인덱스 36개</text>
+      <rect x="-75" y="30" width="149" height="10" rx="4" fill="#efaa57"/>
+      <text class="head" y="88">3. 그릴 범위 전달</text>
+      <text class="mono" y="113">FMeshBatch</text><text class="sub" y="137">정점 입력 · 인덱스 범위 · 재질</text>
+    </g>
+    <g transform="translate(959 143)">
+      <rect x="-91" y="-49" width="182" height="42" rx="8" fill="#214674"/>
+      <text y="-22" style="fill:#fff;font-size:17px;font-weight:600">Depth Pass</text>
+      <rect x="-91" y="7" width="182" height="42" rx="8" fill="#007971"/>
+      <text y="35" style="fill:#fff;font-size:17px;font-weight:600">Base Pass</text>
+      <text class="head" y="88">4. 패스별 명령 캐시</text>
+      <text class="mono" y="113">FMeshDrawCommand</text><text class="sub" y="137">각 패스에 맞는 상태와 바인딩</text>
+    </g>
+  </g>
+  <path class="link" d="M254 143h60"/><path class="link" d="M511 143h51"/><path class="link" d="M801 143h46"/>
+  <rect x="16" y="348" width="1088" height="296" rx="16" fill="#ecf8f5"/>
+  <path class="link" d="M959 292v35H114v26"/>
+  <rect x="443" y="311" width="234" height="30" rx="15" fill="#fff"/>
+  <text x="560" y="332" text-anchor="middle" class="sub">다음 프레임도 캐시를 참조</text>
+  <rect x="34" y="364" width="160" height="38" rx="8" fill="#00756b"/>
+  <text x="114" y="390" text-anchor="middle" class="tag">B · 매 프레임</text>
+  <text x="212" y="390" class="line">이번 카메라에 필요한 명령을 골라 그래픽 명령 목록에 기록한다</text>
+  <g text-anchor="middle">
+    <g transform="translate(157 477)">
+      <use href="#camera" x="10"/>
+      <text class="head" y="84">5. 가시성 · LOD 판단</text>
+      <text class="mono" y="110">FVisibleMeshDrawCommand</text><text class="sub" y="135">상자가 보이고 LOD 0 선택</text>
+    </g>
+    <g transform="translate(420 477)">
+      <rect x="-94" y="-48" width="88" height="80" rx="7" fill="#122744"/>
+      <path d="M-50-41-20-28V3L-50 16-80 3V-28Z" fill="url(#depth)"/>
+      <rect x="5" y="-48" width="88" height="80" rx="7" fill="#122744"/>
+      <g transform="translate(49 -12) scale(.47)"><use href="#top" fill="#93a4ff"/><use href="#right" fill="#ff8787"/><use href="#left" fill="#8aeeb9"/></g>
+      <text class="mini" x="-50" y="53">깊이</text><text class="mini" x="49" y="53">법선</text>
+      <text class="head" y="84">6. 패스별 제출 준비</text>
+      <text class="mono" y="110">SubmitDrawBegin / End</text><text class="sub" y="135">깊이 1회 + 베이스 1회</text>
+    </g>
+    <g transform="translate(687 477)">
+      <rect x="-99" y="-51" width="198" height="107" rx="9" fill="#122744"/>
+      <text y="-26" style="fill:#d7ecff;font:600 15px 'Segoe UI',sans-serif">Direct3D 12</text>
+      <path d="M-98-15H98" stroke="#4d6381"/>
+      <g style="font:16px Consolas,monospace"><text y="9" style="fill:#aacbff">Draw 01  ·  36 × 1</text><text y="36" style="fill:#73e1c5">Draw 02  ·  36 × 1</text></g>
+      <text class="head" y="84">7. 그리기 명령 기록</text>
+      <text class="mono" y="110">DrawIndexedInstanced</text><text class="sub" y="135">인덱스 수 × 인스턴스 수</text>
+    </g>
+    <g transform="translate(959 477)">
+      <rect x="-96" y="-54" width="192" height="108" rx="7" fill="#1d3955"/>
+      <path d="M-96 3H96V49Q96 54 91 54H-91Q-96 54-96 49Z" fill="#376880"/>
+      <path d="M-39 24 0 41 84 16 43 7Z" fill="#112942"/>
+      <use href="#box" transform="scale(.66)"/>
+      <text class="head" y="84">8. 큐 제출 · GPU 실행</text>
+      <text class="mono" y="110">ExecuteCommandLists</text><text class="sub" y="135">조명과 후처리까지 거친 화면</text>
+    </g>
+  </g>
+  <path class="link" d="M264 477h41"/><path class="link" d="M532 477h36"/><path class="link" d="M803 477h39"/>
+</svg>

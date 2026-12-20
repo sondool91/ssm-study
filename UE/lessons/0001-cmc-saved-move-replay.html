@@ -1,0 +1,126 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="서버 보정이 도착했을 때 소유 클라이언트가 어느 이동을 다시 실행하고 어디에서 시작할지 예측합니다.">
+  <title>CMC 서버 보정과 SavedMove 재실행 · UE 학습 노트</title>
+  <link rel="stylesheet" href="../assets/study.css">
+  <link rel="stylesheet" href="../assets/lessons.css">
+  <script defer src="../assets/study.js"></script>
+  <script defer src="../assets/lessons.js"></script>
+</head>
+<body data-page="ue-lesson">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html"><span>UE</span> STUDY NOTES</a>
+      <div class="search-wrap">
+        <label class="sr-only" for="article-search">실습 검색</label>
+        <input id="article-search" type="search" placeholder="실습 검색…" autocomplete="off" aria-controls="search-results" aria-expanded="false">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+      <div class="top-actions"><button type="button" data-theme-toggle>화면 테마</button><button type="button" id="print-button">인쇄</button></div>
+    </div>
+  </header>
+  <main class="article lesson-main" id="main">
+    <header class="hero">
+      <p class="eyebrow">캐릭터 이동 · 3분 실습</p>
+      <h1>CMC 서버 보정과 SavedMove 재실행</h1>
+      <p class="lead">서버 보정이 도착했을 때 소유 클라이언트가 어느 이동을 다시 실행하고 어디에서 시작할지 예측합니다.</p>
+    </header>
+    <section class="section" id="cmc-replay-rule" data-search data-title="보정과 재실행 규칙">
+      <h2>보정 응답에서 볼 값 두 개</h2>
+      <p>소유 클라이언트는 입력을 먼저 처리하고 이동을 <code>SavedMoves</code>에 보관합니다. 보정이 오면 <strong>서버가 준 위치</strong>를 출발점으로 삼고, <strong>서버가 마지막으로 확인한 Move 다음에 쌓인 미확인 Move</strong>를 순서대로 다시 시뮬레이션합니다.</p>
+      <p class="section-intro">Move 번호는 순서를 보여주는 학습용 표기입니다. 이 실습은 한 축에서 각 이동이 고정 거리를 더한다고 가정합니다. 실제 CMC는 저장된 입력과 상태로 이동을 다시 계산하므로 충돌이나 가속도에 따라 이동 결과가 달라질 수 있어요.</p>
+    </section>
+    <section class="section" id="cmc-replay-practice" data-search data-title="서버 보정 뒤 최종 위치 예측" data-lesson-workbench>
+      <h2>다시 실행할 Move 고르기</h2>
+      <div class="lesson-controls lesson-print-hide">
+        <label for="cmc-correction">보정 상황</label>
+        <select id="cmc-correction" data-lesson-select>
+          <option value="move-101">서버가 Move 101까지 확인</option>
+          <option value="move-102">서버가 Move 102까지 확인</option>
+          <option value="move-103">서버가 Move 103까지 확인</option>
+        </select>
+      </div>
+      <noscript><p>상황을 바꾸고 예측을 확인하려면 브라우저에서 JavaScript를 켜세요.</p></noscript>
+      <section data-lesson-scenario="move-101">
+        <div class="lesson-board">
+          <div class="note-block"><h3>확인된 마지막 Move</h3><p><code>101</code></p></div>
+          <div class="note-block"><h3>서버가 준 위치</h3><p><strong>100cm</strong></p></div>
+          <div class="note-block"><h3>응답 전 SavedMoves</h3><p><code>101</code>, <code>102</code> (+20cm), <code>103</code> (+30cm)</p></div>
+        </div>
+        <form class="lesson-quiz" data-lesson-quiz data-answer="replay-later">
+          <fieldset>
+            <legend>어떤 Move를 다시 실행하고 어디에 도착할까요?</legend>
+            <label><input type="radio" name="prediction" value="replay-one"> 102만 재실행해 120cm</label>
+            <label><input type="radio" name="prediction" value="replay-later"> 102·103을 재실행해 150cm</label>
+            <label><input type="radio" name="prediction" value="replay-none"> 재실행 없이 100cm</label>
+          </fieldset>
+          <button type="submit" data-lesson-check disabled>결과와 해설 보기</button>
+          <p class="lesson-verdict" data-lesson-verdict role="status"></p>
+          <div class="lesson-feedback" data-lesson-feedback hidden>
+            <p>보정된 <strong>100cm</strong>부터 시작해요. 101까지 정리하고 <strong>102와 103</strong>을 오래된 순서대로 다시 계산하면 <code>100 + 20 + 30 = 150cm</code>입니다.</p>
+          </div>
+        </form>
+      </section>
+      <section data-lesson-scenario="move-102" hidden>
+        <div class="lesson-board">
+          <div class="note-block"><h3>확인된 마지막 Move</h3><p><code>102</code></p></div>
+          <div class="note-block"><h3>서버가 준 위치</h3><p><strong>115cm</strong></p></div>
+          <div class="note-block"><h3>응답 전 SavedMoves</h3><p><code>101</code>, <code>102</code> (+20cm), <code>103</code> (+30cm)</p></div>
+        </div>
+        <form class="lesson-quiz" data-lesson-quiz data-answer="replay-one">
+          <fieldset>
+            <legend>어떤 Move를 다시 실행하고 어디에 도착할까요?</legend>
+            <label><input type="radio" name="prediction" value="replay-later"> 102·103을 재실행해 165cm</label>
+            <label><input type="radio" name="prediction" value="replay-none"> 재실행 없이 115cm</label>
+            <label><input type="radio" name="prediction" value="replay-one"> 103만 재실행해 145cm</label>
+          </fieldset>
+          <button type="submit" data-lesson-check disabled>결과와 해설 보기</button>
+          <p class="lesson-verdict" data-lesson-verdict role="status"></p>
+          <div class="lesson-feedback" data-lesson-feedback hidden>
+            <p>서버가 준 <strong>115cm</strong>는 102까지 처리한 시점의 위치예요. 남은 <strong>103</strong>만 다시 계산하므로 <code>115 + 30 = 145cm</code>입니다.</p>
+          </div>
+        </form>
+      </section>
+      <section data-lesson-scenario="move-103" hidden>
+        <div class="lesson-board">
+          <div class="note-block"><h3>확인된 마지막 Move</h3><p><code>103</code></p></div>
+          <div class="note-block"><h3>서버가 준 위치</h3><p><strong>142cm</strong></p></div>
+          <div class="note-block"><h3>응답 전 SavedMoves</h3><p><code>101</code>, <code>102</code> (+20cm), <code>103</code> (+30cm)</p></div>
+        </div>
+        <form class="lesson-quiz" data-lesson-quiz data-answer="replay-none">
+          <fieldset>
+            <legend>어떤 Move를 다시 실행하고 어디에 도착할까요?</legend>
+            <label><input type="radio" name="prediction" value="replay-none"> 재실행 없이 142cm</label>
+            <label><input type="radio" name="prediction" value="replay-one"> 103만 재실행해 172cm</label>
+            <label><input type="radio" name="prediction" value="replay-later"> 102·103을 재실행해 192cm</label>
+          </fieldset>
+          <button type="submit" data-lesson-check disabled>결과와 해설 보기</button>
+          <p class="lesson-verdict" data-lesson-verdict role="status"></p>
+          <div class="lesson-feedback" data-lesson-feedback hidden>
+            <p><strong>103까지 모두 확인</strong>됐으니 큐에 다시 실행할 Move가 없어요. 이 타임라인에서 보정 직후 위치는 서버가 준 <strong>142cm</strong>입니다.</p>
+          </div>
+        </form>
+      </section>
+    </section>
+    <section class="section" id="cmc-replay-review">
+      <h2>다음에 떠올릴 질문</h2>
+      <p>서버가 Move 210의 위치를 75cm로 보정했어요. +10cm를 움직이는 211과 −5cm를 움직이는 212가 남았다면, 무엇이 출발점이고 최종 위치는 어디일까요?</p>
+      <details>
+        <summary>경로와 ACK의 차이 확인하기</summary>
+        <p>보정 위치 <strong>75 cm</strong>에서 시작합니다. 211을 재실행하면 85 cm, 212까지 재실행하면 <strong>80 cm</strong>입니다. 210은 보정 위치에 이미 반영됐습니다.</p>
+        <p>서버가 이동을 인정하는 응답(ACK)만 보냈다면 확인된 기록을 정리합니다. 위처럼 서버가 위치를 고쳐 보낸 경우에는 그 상태부터 남은 입력으로 이동을 다시 계산합니다.</p>
+      </details>
+      <p class="section-intro">기존 설명 · <a href="../character-movement.html#network-flow">CMC 네트워크 왕복과 SavedMove</a> · <a href="../character-movement.html#network-exercise">두 클라이언트 PIE 실습</a></p>
+      <p class="section-intro">공식 참고 · <a href="https://dev.epicgames.com/documentation/unreal-engine/understanding-networked-movement-in-the-character-movement-component-for-unreal-engine">Epic · Character Movement Component 네트워크 이동</a></p>
+    </section>
+    <footer class="lesson-next footer">
+      <a href="../index.html">전체 학습 문서</a>
+      <a href="0002-gas-zero-damage.html">다음 실습 · GAS 피해 0 디버깅</a>
+    </footer>
+  </main>
+</body>
+</html>

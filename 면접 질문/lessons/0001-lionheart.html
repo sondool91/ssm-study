@@ -1,0 +1,363 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>라이온하트 · 면접 질문</title>
+  <link rel="stylesheet" href="../assets/study.css">
+  <link rel="stylesheet" href="../assets/interview.css">
+  <script defer src="../assets/study.js"></script>
+  <script defer src="../assets/interview.js"></script>
+</head>
+<body data-page="article">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html">면접 질문</a>
+      <div class="search-wrap">
+        <label class="sr-only" for="article-search">본문 검색</label>
+        <input id="article-search" type="search" placeholder="본문 검색" autocomplete="off" aria-controls="search-results" aria-expanded="false">
+        <div class="search-results" id="search-results" hidden></div>
+      </div>
+      <div class="top-actions">
+        <button type="button" data-theme-toggle>어두운 화면</button>
+        <button type="button" id="print-button">인쇄</button>
+      </div>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+      <nav aria-label="면접 질문 목차">
+        <a href="#start">연습 시작</a>
+        <a href="#experience">1–4번 · 대표 경험과 C++ 설계</a>
+        <a href="#lifetime">5–8번 · 상태, UI, 프레임과 수명</a>
+        <a href="#rendering">9–11번 · 로딩, 기기 성능, 그림자</a>
+        <a href="#platform">12–14번 · 패키지, 크래시, 자료구조</a>
+        <a href="#practice-sources">답변 검증</a>
+        <a href="../reference/project-o-rendering.html">렌더링 빠른 복습</a>
+      </nav>
+    </aside>
+    <main id="main" data-interview-lesson>
+      <div class="hero">
+        <p class="eyebrow">라이온하트 스튜디오 · 프로젝트O</p>
+        <h1>라이온하트 모의 면접</h1>
+        <p class="lead">프로젝트O 공개 공고를 바탕으로 만든 모의 질문 14개입니다. 언리얼 엔진 예시로 60초 답변을 연습하고, 실제 면접에서는 본인이 직접 맡은 일과 확인한 결과를 말해 보세요.</p>
+        <p><a href="https://career.lionheart.co.kr/job_posting/QW9GAM7U">프로젝트O 클라이언트 프로그래머 공고</a> · <a href="../reference/project-o-rendering.html">렌더링 빠른 복습</a></p>
+      </div>
+      <section class="section" id="start">
+        <h2>연습 시작</h2>
+        <p>한 번에 3~4문항을 골라 답변을 닫은 채 말해 보세요. 펼친 뒤 <strong>내가 한 일, 선택 이유, 확인한 결과</strong>가 들어갔는지 비교하고, 꼬리 질문에는 한 문장으로 답해 보세요. 다음 연습에서는 놓친 문항을 섞어 다시 꺼내 말합니다.</p>
+        <ul class="question-shortcuts" aria-label="프로젝트O 우선 연습 문항">
+          <li><a href="#q11">11 · 그림자</a></li>
+          <li><a href="#q07">7 · 전투 히치</a></li>
+          <li><a href="#q09">9 · 맵 진입</a></li>
+          <li><a href="#q10">10 · 기기 성능</a></li>
+          <li><a href="#q01">1 · 대표 사례</a></li>
+        </ul>
+        <div class="practice-toolbar">
+          <button type="button" id="practice-next">질문 섞어 보기</button>
+          <button type="button" id="practice-timer" aria-describedby="practice-clock">60초 시작</button>
+          <button type="button" id="practice-timer-reset">타이머 초기화</button>
+          <span class="practice-clock" id="practice-clock" aria-label="남은 시간" role="timer">1:00</span>
+        </div>
+        <p class="practice-progress" id="practice-progress" role="status">0 / 14문항 말해 봄</p>
+        <p class="sr-only" id="timer-status" role="status"></p>
+        <p class="question-basis">아래 예시는 가상의 연습 상황입니다. 본인 경험은 직접 한 일과 판단 근거를 중심으로, 처음 접한 상황은 무엇을 어떻게 확인할지 중심으로 설명하세요.</p>
+      </section>
+      <section class="section" id="experience">
+        <h2>1–4번 · 대표 경험과 C++ 설계</h2>
+          <article class="question-card" id="q01" tabindex="-1" data-question data-search data-title="1. 가장 자신 있는 기능을 설명해 주세요. 어디까지 직접 담당했나요?" data-keywords="프리로딩 Preload Niagara 비동기 이펙트 첫 사용 1분 대표 사례">
+            <h3>1. 가장 자신 있는 기능을 설명해 주세요. 어디까지 직접 담당했나요?</h3>
+            <p class="question-basis">답변 연습 · 전투 훈련장의 첫 스킬 이펙트 준비</p>
+            <details>
+              <summary>말할 답변과 꼬리 질문 보기</summary>
+              <p class="recall-keywords"><strong>답변에 넣을 말</strong> · 내가 맡을 범위 · 로드 시점 · 첫 실행과 반복 실행 비교</p>
+              <blockquote aria-label="말할 답변">
+                <p>예를 들어 전투 훈련장에 들어가 불꽃 스킬을 처음 쓸 때만 화면이 끊긴다고 가정해 보겠습니다. 제가 맡을 범위는 필요한 이펙트를 미리 읽고, 준비 여부를 스킬 쪽에 알려 주는 부분입니다. 우선 이펙트를 처음 생성하는 프레임에 에셋 로딩 대기가 있는지 확인하겠습니다.</p>
+                <p>대기가 보인다면 훈련장 입장 시 장착한 스킬의 이펙트를 비동기로 요청하겠습니다. 플레이어가 준비 전에 발사하면 기본 이펙트를 대신 쓰고, 이미 끝난 공격에 뒤늦게 효과를 띄우지 않겠습니다. 변경 전후의 첫 발사 시간과 입장 시간, 최대 메모리 사용량을 함께 비교하겠습니다.</p>
+              </blockquote>
+              <p><strong>꼬리 질문</strong> · 모든 스킬의 이펙트를 시작할 때 미리 읽으면 어떨까요?</p>
+              <p class="followup-answer">쓰지 않을 이펙트까지 읽으면 입장 시간이 길어지고 메모리 사용량도 커질 수 있습니다. 처음 장착한 스킬만 준비하는 경우와 전체를 준비하는 경우를 같은 기기에서 비교하겠습니다.</p>
+              <p class="recall-keywords"><strong>실제 경험으로 바꿔 말하기</strong> · 직접 결정한 부분 한 가지와 그 선택을 확인한 방법을 말하세요. 측정한 수치가 없다면 다음 실험의 비교 기준을 제시하세요.</p>
+              <p class="question-basis"><a href="#e-preload">훈련장 이펙트 프리로딩</a> · <a href="#e-collect">에셋 요청과 첫 사용</a></p>
+            </details>
+            <label class="practice-mark"><input type="checkbox" value="q01" data-practiced> 말해 봄</label>
+          </article>
+          <article class="question-card" id="q02" tabindex="-1" data-question data-search data-title="2. 가중치 추첨을 어떻게 설계하고, 선택 화면을 닫았을 때 남은 예약은 어떻게 처리하나요?" data-keywords="추첨 선택 화면 예약 취소 타이머 가중치 스킬 미리보기 경계값">
+            <h3>2. 가중치 추첨을 어떻게 설계하고, 선택 화면을 닫았을 때 남은 예약은 어떻게 처리하나요?</h3>
+            <p class="question-basis">연습 상황 · 무작위로 정한 스킬을 잠시 뒤에 미리 보여 주는 화면</p>
+            <details>
+              <summary>스킬을 뽑는 C++ 로직 설명하기</summary>
+              <p>“추첨 대상과 가중치를 따로 두고, 가중치를 순서대로 더한 값을 저장합니다. 0에서 전체 합계 직전까지 정수 하나를 균등하게 뽑고, 누적값이 그 수를 처음으로 초과하는 스킬을 고릅니다. 가중치가 음수이거나 전체 합계가 0이면 추첨을 중단합니다.”</p>
+              <figure class="weight-example">
+                <figcaption>가중치 15, 25, 10을 더한 50칸에서 한 칸을 같은 확률로 뽑습니다. 각 구간의 너비가 선택 확률입니다.</figcaption>
+                <div class="weight-strip">
+                  <span data-end="15"><b>0~14</b>30%</span>
+                  <span data-end="40"><b>15~39</b>50%</span>
+                  <span data-end="50"><b>40~49</b>20%</span>
+                </div>
+                <div id="weight-controls" hidden>
+                  <label for="weight-value">난수를 직접 골라 보세요. 화살표 키로 한 칸씩 옮길 수 있습니다.</label>
+                  <input type="range" min="0" max="49" step="1" value="14" id="weight-value">
+                  <output for="weight-value" id="weight-result"></output>
+                </div>
+              </figure>
+              <p><strong>경계 확인</strong> · 14와 15, 39와 40이 각각 다른 항목으로 가는지, 등록한 값이 없을 때 선택에 실패하는지 확인합니다. 100번 뽑은 횟수는 매번 30·50·20으로 일치할 필요가 없습니다.</p>
+            </details>
+            <details>
+              <summary>화면을 닫거나 다시 열었을 때의 처리 보기</summary>
+              <p class="recall-keywords"><strong>답변에 넣을 말</strong> · 미리보기 예약 · 타이머 취소 · 현재 요청 확인</p>
+              <blockquote aria-label="말할 답변">
+                <p>뽑은 스킬을 1초 뒤에 미리 보여 주는 상황에서 사용자가 0.5초 만에 화면을 닫았다고 해 보겠습니다. 이때 이전 화면의 타이머가 살아 있으면 새 화면 위에 예전 스킬의 효과가 나타날 수 있습니다.</p>
+                <p>화면을 닫을 때 타이머를 취소하고 현재 요청 번호를 무효화하겠습니다. 콜백에서는 위젯이 유효한지, 화면이 열려 있는지, 아직 그 요청을 기다리는지 확인합니다. 정상 대기, 즉시 닫기, 닫았다가 바로 다시 열기를 나눠 시험하겠습니다.</p>
+              </blockquote>
+              <p><strong>꼬리 질문</strong> · 종료 시 타이머를 취소했는데 콜백에서 상태를 또 확인한 이유는요?</p>
+              <p class="followup-answer">타이머가 이미 실행되어 비동기 로딩을 시작했을 수 있습니다. 요청 번호를 비교하면 같은 위젯을 다시 열었을 때 이전 요청의 결과도 걸러낼 수 있습니다.</p>
+              <p class="question-basis"><a href="#e-hero">스킬 미리보기 타이머</a></p>
+            </details>
+            <label class="practice-mark"><input type="checkbox" value="q02" data-practiced> 말해 봄</label>
+          </article>
+          <article class="question-card" id="q03" tabindex="-1" data-question data-search data-title="3. TObjectPtr, TWeakObjectPtr, TSoftObjectPtr를 각각 어디에 쓰나요?" data-keywords="TObjectPtr TWeakObjectPtr TSoftObjectPtr UObject UPROPERTY GC Niagara 핸들 EndPlay">
+            <h3>3. TObjectPtr, TWeakObjectPtr, TSoftObjectPtr를 각각 어디에 쓰나요?</h3>
+            <p class="question-basis">연습 상황 · 횃불 액터가 사라진 뒤 불꽃 에셋 로딩이 끝나는 경우</p>
+            <details>
+              <summary>말할 답변과 꼬리 질문 보기</summary>
+              <p class="recall-keywords"><strong>답변에 넣을 말</strong> · GC 추적 · 관찰 참조 · 필요 시 에셋 로드</p>
+              <blockquote aria-label="말할 답변">
+                <p>지속적으로 유지해야 하는 UObject 참조라면 GC가 추적할 수 있게 UPROPERTY로 선언한 TObjectPtr를 씁니다. 잠깐 관찰하는 대상이 먼저 사라질 수 있고 그 수명을 늘리고 싶지 않다면 TWeakObjectPtr가 맞습니다. 디스크의 에셋 경로를 가지고 있다가 필요한 때에 읽으려면 TSoftObjectPtr를 선택합니다.</p>
+                <p>횃불의 불꽃 효과를 만든다면 Niagara 에셋은 소프트 참조로 지정하고, 로딩이 끝나면 약한 참조로 횃불이 유효한지 확인하겠습니다. 횃불이 사라졌다면 효과 생성을 건너뜁니다. 횃불이 단독으로 관리하는 로딩 요청은 EndPlay에서 정리합니다.</p>
+              </blockquote>
+              <p><strong>꼬리 질문</strong> · 소프트 참조만 가지고 있으면 로드한 에셋이 계속 살아 있나요?</p>
+              <p class="followup-answer">소프트 참조는 에셋의 경로와 조회를 위한 참조입니다. 로드 후 얼마나 유지할지는 활성 핸들이나 실제로 보관하는 추적 가능한 참조 등 호출 구조에 맞춰 관리합니다.</p>
+              <p class="question-basis"><a href="#e-niagara">Niagara 비동기 생성과 수명</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/object-pointers-in-unreal-engine">Epic 객체 포인터</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/asynchronous-asset-loading-in-unreal-engine">Epic 비동기 에셋 로딩</a></p>
+            </details>
+            <label class="practice-mark"><input type="checkbox" value="q03" data-practiced> 말해 봄</label>
+          </article>
+          <article class="question-card" id="q04" tabindex="-1" data-question data-search data-title="4. C++과 Blueprint의 책임을 어떻게 나누나요?" data-keywords="Blueprint C++ 그래픽 설정 UMG 버튼 품질 검사">
+            <h3>4. C++과 Blueprint의 책임을 어떻게 나누나요?</h3>
+            <p class="question-basis">연습 상황 · 그래픽 옵션의 적용 버튼과 유효성 검사</p>
+            <details>
+              <summary>말할 답변과 꼬리 질문 보기</summary>
+              <p class="recall-keywords"><strong>답변에 넣을 말</strong> · 규칙과 상태 · 한 곳의 검사 · 표시와 연출 이벤트</p>
+              <blockquote aria-label="말할 답변">
+                <p>그림자 품질을 선택하는 화면을 예로 들겠습니다. C++에서 기기가 지원하는 품질 범위와 현재 설정을 관리하고, 변경을 적용할 수 있는지 검사합니다. 적용 버튼을 활성화할 때와 실제로 클릭했을 때 같은 검사를 사용합니다.</p>
+                <p>Blueprint에서는 적용 결과에 따라 미리보기와 경고 문구를 바꿉니다. 예를 들어 적용에 실패하면 기존 품질을 다시 표시합니다. 이 구조라면 지원 범위가 바뀌어도 기기별 규칙은 C++에서 관리하고 디자이너는 화면 연출을 조절할 수 있습니다.</p>
+              </blockquote>
+              <p><strong>꼬리 질문</strong> · Blueprint 이벤트에 어느 정도 데이터를 넘기겠습니까?</p>
+              <p class="followup-answer">표시에 필요한 상태와 식별값을 전달합니다. 여러 이벤트가 같은 상태를 제각각 다시 계산하게 만들기 전에 상태를 어디서 확정하고 어떤 단위로 전달할지 정합니다.</p>
+              <p class="question-basis"><a href="#e-lock">요청 조건과 UI 상태</a></p>
+            </details>
+            <label class="practice-mark"><input type="checkbox" value="q04" data-practiced> 말해 봄</label>
+          </article>
+      </section>
+      <section class="section" id="lifetime">
+        <h2>5–8번 · 상태, UI, 프레임과 수명</h2>
+          <article class="question-card" id="q05" tabindex="-1" data-question data-search data-title="5. 200ms 지연과 패킷 유실이 있을 때 스킬 발동을 어떻게 처리하나요?" data-keywords="200ms packet latency 스킬 RPC replication authoritative 예측 pending 요청 번호">
+            <h3>5. 200ms 지연과 패킷 유실이 있을 때 스킬 발동을 어떻게 처리하나요?</h3>
+            <p class="question-basis">연습 상황 · 입력은 즉시 보여 주고 피해는 서버에서 확정하는 공격</p>
+            <details>
+              <summary>말할 답변과 꼬리 질문 보기</summary>
+              <p class="recall-keywords"><strong>답변에 넣을 말</strong> · 요청 대기 · 서버 확정 · 예측 연출과 실패 복구</p>
+              <blockquote aria-label="말할 답변">
+                <p>왕복 지연이 200ms라면 공격 버튼을 누르고 서버 응답까지 기다리는 동안 조작이 느리게 느껴질 수 있습니다. 각 공격 입력에 요청 번호를 붙이고, 같은 요청의 재전송과 실제 두 번째 입력을 구분하겠습니다.</p>
+                <p>입력과 동시에 시작 애니메이션 같은 취소 가능한 피드백을 먼저 보여주고, 서버가 자원과 쿨다운, 사거리 등을 검사해 성공 여부와 결과를 확정하게 하겠습니다. 거절이나 지연이 생기면 요청 식별자로 어떤 대기 상태를 되돌릴지 찾습니다. 체력·쿨다운처럼 늦게 접속해도 알아야 하는 상태는 서버 상태를 받아 맞추고, 일회성 연출은 게임의 전달 보장 조건에 맞춰 처리하겠습니다.</p>
+              </blockquote>
+              <p><strong>꼬리 질문</strong> · 응답을 못 받아 재시도하면 피해가 두 번 들어가지 않나요?</p>
+              <p class="followup-answer">재시도가 필요한 흐름이면 서버에서도 동일 요청 식별자를 인식해 처리 결과를 재사용하는 식으로 중복 적용을 막겠습니다. 타임아웃, 연속 입력, 재접속을 따로 테스트합니다.</p>
+              <p class="recall-keywords"><strong>검증 포인트</strong> · 지연만 있는 경우, 패킷 유실이 있는 경우, 서버가 거절한 경우를 나눠 입력 하나에 피해가 몇 번 기록되는지 확인하세요.</p>
+              <p class="question-basis"><a href="#e-lock">요청 조건과 UI 상태</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/networking-overview-for-unreal-engine">Epic 네트워킹</a></p>
+            </details>
+            <label class="practice-mark"><input type="checkbox" value="q05" data-practiced> 말해 봄</label>
+          </article>
+          <article class="question-card" id="q06" tabindex="-1" data-question data-search data-title="6. 인벤토리 UI가 아이템을 한 번에 받을 때 버벅입니다. 어디를 보겠습니까?" data-keywords="UMG Slate Insights inventory 인벤토리 목록 ViewModel ListView 가상화 아이콘">
+            <h3>6. 인벤토리 UI가 아이템을 한 번에 받을 때 버벅입니다. 어디를 보겠습니까?</h3>
+            <p class="question-basis">연습 상황 · 인벤토리 목록을 갱신하는 동안 스크롤하는 경우</p>
+            <details>
+              <summary>말할 답변과 꼬리 질문 보기</summary>
+              <p class="recall-keywords"><strong>답변에 넣을 말</strong> · 뷰모델 수명 · 변경을 묶어 갱신 · 아이콘 비동기</p>
+              <blockquote aria-label="말할 답변">
+                <p>아이템 500개를 받았고 한 화면에는 12개만 보인다고 가정하겠습니다. 데이터 500개를 갱신하는 시간, 항목 위젯을 생성하는 횟수, 아이콘을 불러오는 시간을 구분합니다. 이미 있는 항목의 수량만 바뀌어도 목록 전체를 다시 만드는지 살펴보겠습니다.</p>
+                <p>대량 인벤토리 업데이트라면 우선 Slate Insights로 한 번의 수신이 몇 번의 갱신과 레이아웃 변경을 만드는지 확인하겠습니다. 변경을 묶어 한 번 적용하고 화면에 보이는 항목만 생성하는 리스트를 검토하겠습니다. 아이콘은 비동기로 요청하고, 결과가 늦게 돌아왔을 때 셀이 다른 아이템에 재사용됐는지도 확인하겠습니다.</p>
+              </blockquote>
+              <p><strong>꼬리 질문</strong> · 가상화만 적용하면 아이콘이 틀리는 문제도 해결되나요?</p>
+              <p class="followup-answer">재사용 때문에 오히려 늦은 응답이 새 셀을 덮을 수 있습니다. 아이템 ID나 요청 토큰을 비교해 지금 셀의 결과일 때만 적용합니다.</p>
+              <p class="question-basis"><a href="#e-replay">인벤토리 항목 재사용</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/optimization-guidelines-for-umg-in-unreal-engine">Epic UMG 최적화</a></p>
+            </details>
+            <label class="practice-mark"><input type="checkbox" value="q06" data-practiced> 말해 봄</label>
+          </article>
+          <article class="question-card" id="q07" tabindex="-1" data-question data-search data-title="7. 평균 60 FPS인데 전투 중 끊깁니다. 어떻게 분석하나요?" data-keywords="60 70 FPS hitch p95 p99 frame time stat unit Unreal Insights GPU 프레임 16.67 히치">
+            <h3>7. 평균 60 FPS인데 전투 중 끊깁니다. 어떻게 분석하나요?</h3>
+            <p><a href="../reference/project-o-rendering.html#measure">다섯 프레임에서 끊김 찾기</a></p>
+            <p class="question-basis">프로젝트O 우선 · 스킬을 처음 쓸 때와 반복할 때의 프레임 비교</p>
+            <details>
+              <summary>말할 답변과 꼬리 질문 보기</summary>
+              <p class="recall-keywords"><strong>답변에 넣을 말</strong> · 16.67ms · Game/Draw/GPU · 첫 사용과 반복 사용 비교</p>
+              <blockquote aria-label="말할 답변">
+                <p>60 FPS의 프레임 예산은 16.67ms입니다. 평균이 60이어도 특정 프레임이 길어지면 끊겨 보이기 때문에, 같은 기기와 빌드에서 전투 위치, 스킬 사용 순서, 그래픽 옵션을 맞춰 먼저 재현하겠습니다. stat unit으로 Game, Draw, GPU 중 어느 쪽이 길어지는지 보고, Unreal Insights에서 튀는 프레임의 이벤트와 대기 구간을 확인합니다.</p>
+                <p>첫 사용 때만 튄다면 에셋 로딩, 객체 생성, 파이프라인 상태 객체(PSO) 준비 같은 최초 작업을 후보로 놓겠습니다. 매번 튄다면 이펙트의 갱신과 그리기 비용도 보겠습니다. 원인 후보를 한 번에 하나씩 바꾸며 같은 장면에서 프레임 시간 분포와 긴 프레임 횟수를 비교하겠습니다.</p>
+              </blockquote>
+              <p><strong>꼬리 질문</strong> · Game이 12ms이고 GPU가 15ms라면 27ms라고 설명하나요?</p>
+              <p class="followup-answer">Game과 GPU는 파이프라인에서 겹쳐 처리될 수 있습니다. 전체 Frame 시간과 동기화·대기 구간을 같이 보면서 실제로 발목을 잡는 단계를 판단하겠습니다.</p>
+              <p class="recall-keywords"><strong>검증 포인트</strong> · 평균 FPS와 가장 긴 프레임 시간을 따로 기록하세요. 긴 프레임이 줄어도 입장 시간이 늘었다면 두 결과를 함께 설명하세요.</p>
+              <p class="question-basis"><a href="#e-preload">훈련장 이펙트 프리로딩</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/stat-commands-in-unreal-engine">Epic Stat Commands</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/timing-insights-in-unreal-engine">Epic Timing Insights</a></p>
+            </details>
+            <label class="practice-mark"><input type="checkbox" value="q07" data-practiced> 말해 봄</label>
+          </article>
+          <article class="question-card" id="q08" tabindex="-1" data-question data-search data-title="8. 객체 풀에서 이전 사용자의 콜백이 재사용된 객체에 도착합니다. 어떻게 막나요?" data-keywords="object pool pooling 세대 generation async weak callback 타이머 race condition lifetime">
+            <h3>8. 객체 풀에서 이전 사용자의 콜백이 재사용된 객체에 도착합니다. 어떻게 막나요?</h3>
+            <p class="question-basis">연습 상황 · 재사용된 발사체에 이전 이펙트가 붙는 문제</p>
+            <details>
+              <summary>말할 답변과 꼬리 질문 보기</summary>
+              <p class="recall-keywords"><strong>답변에 넣을 말</strong> · 예약 정리 · 약한 참조 · 대여 세대 번호</p>
+              <blockquote aria-label="말할 답변">
+                <p>발사체 A가 불꽃 에셋을 요청하고 풀로 돌아간 뒤, 같은 객체가 얼음 발사체 B로 다시 쓰일 수 있습니다. 뒤늦게 A의 로딩이 끝나면 객체 포인터는 유효해도 그 효과를 붙일 대상이 이미 바뀌었습니다.</p>
+                <p>반환 시 타이머와 델리게이트, 요청 핸들, 이전 상태를 정리하고 대여 상태를 해제하겠습니다. 대여할 때마다 세대 번호를 올리고 콜백에 그 번호를 넣습니다. 객체가 유효하고, 지금 대여 중이며, 세대가 일치할 때만 적용하겠습니다. 반납 직후 아직 풀에 있을 때와, 다른 사용에 재대여된 뒤에 이전 요청이 도착하는 두 경우를 테스트하겠습니다.</p>
+              </blockquote>
+              <p><strong>꼬리 질문</strong> · 약한 포인터가 유효하면 왜 추가 검사가 필요한가요?</p>
+              <p class="followup-answer">약한 포인터의 유효성은 객체 수명을 말합니다. 세대 번호는 이번 요청이 그 객체의 현재 대여에 속하는지 말합니다.</p>
+              <p class="question-basis"><a href="#e-hero">스킬 미리보기 타이머</a> · <a href="#e-niagara">Niagara 비동기 생성과 수명</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/object-pointers-in-unreal-engine">Epic 객체 포인터</a></p>
+            </details>
+            <label class="practice-mark"><input type="checkbox" value="q08" data-practiced> 말해 봄</label>
+          </article>
+      </section>
+      <section class="section" id="rendering">
+        <h2>9–11번 · 로딩, 기기 성능, 그림자</h2>
+          <article class="question-card" id="q09" tabindex="-1" data-question data-search data-title="9. 오픈월드 경계나 맵 이동 직후에만 프레임이 튑니다. 무엇부터 보겠습니까?" data-keywords="world partition 스트리밍 async loading PSO shader asset load level map preload World Partition">
+            <h3>9. 오픈월드 경계나 맵 이동 직후에만 프레임이 튑니다. 무엇부터 보겠습니까?</h3>
+            <p class="question-basis">프로젝트O 우선 · 스트리밍 요청부터 첫 화면 표시까지의 시간 비교</p>
+            <details>
+              <summary>말할 답변과 꼬리 질문 보기</summary>
+              <p class="recall-keywords"><strong>답변에 넣을 말</strong> · 동일 동선 · 차가운/재진입 비교 · I/O와 활성화 구분</p>
+              <blockquote aria-label="말할 답변">
+                <p>같은 기기에서 시작 위치와 이동 속도, 카메라 방향을 맞추고, 처음 지나갈 때와 다시 지날 때를 나눠 기록하겠습니다. 경계에서 프레임이 길어지면 파일을 읽는 단계가 느린지, 읽은 뒤 게임 스레드에서 액터를 등록하거나 초기화하는 비용이 큰지, 렌더 쪽에서 셰이더나 PSO 준비가 걸리는지 타임라인에서 나눠 보겠습니다.</p>
+                <p>예를 들어 다리를 건너 마을로 들어갈 때 지연이 생긴다면, 마을의 리소스 요청 시점과 첫 사용 시점을 나란히 놓고 봅니다. 요청을 앞당겨 본 뒤 경계의 프레임 시간, 메모리 피크, 시작 로딩이 어떻게 바뀌는지 함께 비교하겠습니다.</p>
+              </blockquote>
+              <p><strong>꼬리 질문</strong> · 경계 앞에서 더 많이 미리 읽으면 항상 좋아지나요?</p>
+              <p class="followup-answer">미리 읽는 양을 늘리면 초기 로딩과 피크 메모리가 커질 수 있습니다. 이동 속도에 맞춰 준비가 필요한 거리와 우선순위를 좁히고, 잘못 예측했을 때 자원을 언제 해제할지도 검토하겠습니다.</p>
+              <p class="recall-keywords"><strong>검증 포인트</strong> · 같은 위치에서 반복해도 느린지 확인하세요. 디스크 읽기가 일찍 끝났다면 그 뒤의 액터 초기화와 렌더링 작업을 살펴봅니다.</p>
+              <p class="question-basis"><a href="#e-preload">훈련장 이펙트 프리로딩</a> · <a href="#e-collect">에셋 요청과 첫 사용</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/asynchronous-asset-loading-in-unreal-engine">Epic 비동기 에셋 로딩</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/timing-insights-in-unreal-engine">Epic Timing Insights</a></p>
+            </details>
+            <label class="practice-mark"><input type="checkbox" value="q09" data-practiced> 말해 봄</label>
+          </article>
+          <article class="question-card" id="q10" tabindex="-1" data-question data-search data-title="10. 특정 기기에서 시간이 지나면 FPS가 떨어집니다. 어떻게 좁히나요?" data-keywords="platform device profile scalability 해상도 발열 스로틀링 VRAM memory GPU CPU frame limit">
+            <h3>10. 특정 기기에서 시간이 지나면 FPS가 떨어집니다. 어떻게 좁히나요?</h3>
+            <p class="question-basis">프로젝트O 우선 · 기기별 품질 설정과 장시간 실행 결과 비교</p>
+            <details>
+              <summary>말할 답변과 꼬리 질문 보기</summary>
+              <p class="recall-keywords"><strong>답변에 넣을 말</strong> · 실기기 · 초기/장시간 비교 · 프레임 제한과 실제 부하</p>
+              <blockquote aria-label="말할 답변">
+                <p>먼저 같은 패키지 빌드와 장면에서 기기별 초기 구간과 장시간 실행 구간을 기록하겠습니다. Frame·Game·Draw·GPU 시간, 메모리나 VRAM 사용량, 확인 가능한 온도와 클록, 프레임 제한과 동적 해상도 상태를 같이 보겠습니다. 시간이 지나 GPU 시간이 늘면서 클록이 내려가는 경우와, 메모리가 계속 늘다가 스파이크가 생기는 경우는 확인할 지점이 다릅니다.</p>
+                <p>기기에서 실제 적용된 Device Profile과 그래픽 옵션을 확인하겠습니다. GPU 시간이 늘면 해상도나 그림자 품질 중 한 항목을 바꿔 프레임 시간과 화면 품질을 비교하고, 게임 스레드 시간이 늘면 오래 걸린 업데이트부터 추적하겠습니다.</p>
+              </blockquote>
+              <p><strong>꼬리 질문</strong> · 프레임이 정확히 30으로 떨어져 고정됐으면 어떻게 하나요?</p>
+              <p class="followup-answer">CPU/GPU 부하만 보기 전에 실제 프레임 제한, 디스플레이 모드와 동기화, 적용된 품질 프로필을 확인합니다. 장면에 상관없이 고정되는지, 옵션 변화에 반응하는지도 같이 봅니다.</p>
+              <p class="recall-keywords"><strong>검증 포인트</strong> · 시작 직후와 20분 뒤의 같은 장면을 비교하고, 기기별 품질 설정이 실험 도중 바뀌었는지 확인하세요.</p>
+              <p class="question-basis"><a href="#e-sdk">패키지 실행 환경</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/stat-commands-in-unreal-engine">Epic Stat Commands</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/scalability-reference-for-unreal-engine">Epic Scalability</a></p>
+            </details>
+            <label class="practice-mark"><input type="checkbox" value="q10" data-practiced> 말해 봄</label>
+          </article>
+          <article class="question-card" id="q11" tabindex="-1" data-question data-search data-title="11. 그림자 옵션을 높이면 프레임이 급락합니다. 어떻게 조사하나요?" data-keywords="shadow shadows 그림자 GPU renderer PBR ProfileGPU VSM cache Shadow Depths Shadow Projection WPO">
+            <h3>11. 그림자 옵션을 높이면 프레임이 급락합니다. 어떻게 조사하나요?</h3>
+            <p><a href="../reference/project-o-rendering.html#shadow">두 가지 GPU 패스의 전후 그래프 읽기</a></p>
+            <p class="question-basis">프로젝트O 최우선 · 그림자를 그리는 비용과 화면에 적용하는 비용 비교</p>
+            <details>
+              <summary>말할 답변과 꼬리 질문 보기</summary>
+              <p class="recall-keywords"><strong>답변에 넣을 말</strong> · 같은 뷰 A/B · Shadow Depths/Projection · ms와 시각 품질</p>
+              <blockquote aria-label="말할 답변">
+                <p>우선 같은 씬, 카메라, 해상도에서 그림자 옵션만 바꿔 전후를 캡처하겠습니다. stat unit으로 CPU 렌더 제출이 늘었는지 GPU가 늘었는지 보고, GPU 프로파일러에서 어느 패스가 변했는지 확인합니다. VSM을 사용하는 구성이라면 Shadow Depths와 Shadow Projection을 나누고, Depths가 증가한 경우에는 움직이는 캐스터나 광원이 캐시 페이지를 다시 그리게 하는지 보겠습니다.</p>
+                <p>예를 들어 바람에 흔들리는 풀밭이라면 카메라를 멈추고 풀의 움직임만 껐다 켜서 캐시 갱신과 GPU 시간을 비교하겠습니다. 비용을 줄인 뒤에도 가까운 풀의 그림자 디테일과 카메라를 움직일 때의 떨림을 아티스트와 확인하겠습니다.</p>
+              </blockquote>
+              <p><strong>꼬리 질문</strong> · Shadow Projection만 늘었다면 캐스터 수부터 줄이겠습니까?</p>
+              <p class="followup-answer">적용 단계가 커졌다면 화면에서 빛이 덮는 픽셀 범위와 겹치는 광원, 적용 품질 설정을 먼저 비교하겠습니다. 캐스터나 페이지 갱신을 줄이는 조치는 Shadow Depths가 커질 때 우선 검토할 후보입니다.</p>
+              <p class="recall-keywords"><strong>검증 포인트</strong> · 같은 카메라로 캡처한 전후 화면과 패스별 GPU 시간을 짝지어 설명하세요.</p>
+              <p class="question-basis"><a href="../reference/project-o-rendering.html#shadow">그림자 비용 비교</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/stat-commands-in-unreal-engine">Epic Stat Commands</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/graphics-programming-overview-for-unreal-engine">Epic GPU 프로파일링</a> · <a href="https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine">Epic Virtual Shadow Maps</a></p>
+            </details>
+            <label class="practice-mark"><input type="checkbox" value="q11" data-practiced> 말해 봄</label>
+          </article>
+      </section>
+      <section class="section" id="platform">
+        <h2>12–14번 · 패키지, 크래시, 자료구조</h2>
+          <article class="question-card" id="q12" tabindex="-1" data-question data-search data-title="12. 플러그인이 에디터에서는 동작하고 패키지 빌드에서 실패합니다. 어디부터 보나요?" data-keywords="미니맵 플러그인 Plugin package packaging staging 런타임 빌드 모듈 에셋">
+            <h3>12. 플러그인이 에디터에서는 동작하고 패키지 빌드에서 실패합니다. 어디부터 보나요?</h3>
+            <p class="question-basis">연습 상황 · 패키지에서만 사라진 미니맵 확인하기</p>
+            <details>
+              <summary>말할 답변과 꼬리 질문 보기</summary>
+              <p class="recall-keywords"><strong>답변에 넣을 말</strong> · 런타임 모듈 · 패키지에 포함된 에셋 · 첫 오류</p>
+              <blockquote aria-label="말할 답변">
+                <p>미니맵 플러그인이 에디터에서는 잘 보이지만 패키지에서는 빈 화면만 표시한다고 가정하겠습니다. 먼저 실패한 기기와 빌드 구성을 확인하고, 실행 로그에서 플러그인이 시작됐는지 보겠습니다. 시작 기록이 없다면 해당 모듈이 런타임에 로드되도록 설정됐는지 확인합니다.</p>
+                <p>모듈이 정상적으로 시작됐다면 미니맵 머티리얼과 아이콘이 실제 패키지에 들어갔는지 살펴보겠습니다. 에셋을 찾지 못한 경우와 에셋은 있지만 그리기에 실패한 경우를 구분해, 각각 패키징 대상과 렌더 타깃 초기화를 점검하겠습니다.</p>
+              </blockquote>
+              <p><strong>꼬리 질문</strong> · 자동 빌드가 성공했는데 기기에서만 실패하면 무엇을 받겠습니까?</p>
+              <p class="followup-answer">패키지의 빌드 ID, 기기 사양, 실행 옵션과 첫 오류를 포함한 로그를 받겠습니다. 자동 빌드에서 어디까지 검증했는지 확인한 뒤 같은 패키지로 다시 재현합니다.</p>
+              <p class="recall-keywords"><strong>검증 포인트</strong> · 패키지 생성 성공과 실행 후 미니맵이 표시되는 시점을 각각 확인하세요.</p>
+              <p class="question-basis"><a href="#e-sdk">패키지 실행 환경</a></p>
+            </details>
+            <label class="practice-mark"><input type="checkbox" value="q12" data-practiced> 말해 봄</label>
+          </article>
+          <article class="question-card" id="q13" tabindex="-1" data-question data-search data-title="13. 특정 기기에서 맵을 전환할 때 게임이 종료됩니다. 어떤 자료로 가설을 검증하나요?" data-keywords="기기 맵 전환 재현 crash symbols stack Shipping 콜스택 심볼 비동기">
+            <h3>13. 특정 기기에서 맵을 전환할 때 게임이 종료됩니다. 어떤 자료로 가설을 검증하나요?</h3>
+            <p class="question-basis">연습 상황 · 로딩이 끝나기 전에 맵을 떠날 때의 간헐적 크래시</p>
+            <details>
+              <summary>말할 답변과 꼬리 질문 보기</summary>
+              <p class="recall-keywords"><strong>답변에 넣을 말</strong> · 정확한 빌드 ID · 동일 빌드 심볼 · 한 변수씩 재현</p>
+              <blockquote aria-label="말할 답변">
+                <p>기기 모델, 빌드 ID, 맵 전환 순서와 발생 빈도를 기록합니다. 실행 로그와 크래시 덤프를 확보하고, 실패한 실행 파일과 일치하는 심볼로 호출 스택을 읽겠습니다. 로딩 완료 직후에 문제가 생겼다면 이전 맵의 객체를 콜백에서 사용하는지 확인하겠습니다.</p>
+                <p>같은 기기에서 로딩이 끝난 뒤에 맵을 옮길 때와 끝나기 전에 옮길 때를 비교합니다. 요청 시점, 객체가 사라진 시점, 콜백 실행 시점을 기록합니다. 객체가 사라진 뒤 잘못된 접근이 발생하는지 확인하고, 수정했다면 같은 순서와 반복 횟수로 다시 시험하겠습니다.</p>
+              </blockquote>
+              <p><strong>꼬리 질문</strong> · 심볼을 못 받았으면 어떻게 설명하나요?</p>
+              <p class="followup-answer">확인된 재현 조건과 로그 순서를 먼저 설명하겠습니다. 아직 확인하지 못한 호출 경로는 가설로 두고, 해당 빌드의 심볼이나 추가 계측으로 어떤 부분을 확인할지 덧붙입니다.</p>
+              <p class="recall-keywords"><strong>검증 포인트</strong> · “맵을 떠난 뒤 콜백이 실행됐다”는 관찰과 “그 콜백에서 해제된 객체에 접근했다”는 가설을 구분하세요.</p>
+              <p class="question-basis"><a href="#e-console">맵 전환 크래시 재현</a></p>
+            </details>
+            <label class="practice-mark"><input type="checkbox" value="q13" data-practiced> 말해 봄</label>
+          </article>
+          <article class="question-card" id="q14" tabindex="-1" data-question data-search data-title="14. TArray와 TMap 중 무엇을 고르고, 어느 때 문제가 되나요?" data-keywords="TArray TMap container 자료구조 Reserve invalidation hash key Data locality 캐시">
+            <h3>14. TArray와 TMap 중 무엇을 고르고, 어느 때 문제가 되나요?</h3>
+            <p><a href="../reference/project-o-rendering.html#culling">컬링 결과를 비교하는 꼬리 질문</a></p>
+            <p class="question-basis">연습 상황 · 인벤토리의 표시 순서와 아이템 ID 조회</p>
+            <details>
+              <summary>말할 답변과 꼬리 질문 보기</summary>
+              <p class="recall-keywords"><strong>답변에 넣을 말</strong> · 순회·순서 · 키 조회 · 재할당과 맵 반복 순서</p>
+              <blockquote aria-label="말할 답변">
+                <p>인벤토리 아이템을 획득한 순서대로 화면에 보여 준다면 TArray를 먼저 고려합니다. 아이템 ID를 이용해 수량을 자주 찾아야 한다면 TMap을 검토합니다. TMap의 순회 순서는 화면에 보여 줄 순서로 보장되지 않으므로 정렬 기준을 따로 정하겠습니다.</p>
+                <p>배열을 고를 때는 Add 중 재할당이 생기면 기존 포인터나 참조가 무효화될 수 있다는 점을 봅니다. 필요한 크기를 알면 Reserve를 고려합니다. 맵으로 조회하면서 UI에 일정한 순서가 필요하면 순서를 어디에 보관하고 함께 갱신할지 정합니다. 작은 집합이면 해시 조회의 이점이 비용을 이기는지도 사용 패턴 기준으로 확인하겠습니다.</p>
+              </blockquote>
+              <p><strong>꼬리 질문</strong> · 배열과 맵을 둘 다 두면 어떤 문제가 생깁니까?</p>
+              <p class="followup-answer">추가·삭제 시 한쪽만 바뀌면 화면 표시와 조회가 달라질 수 있습니다. 상태를 갱신하는 단일 경로를 두거나 수가 적다면 하나의 구조로 단순하게 유지하겠습니다.</p>
+              <p class="recall-keywords"><strong>검증 포인트</strong> · 같은 항목을 중간에서 지운 뒤 표시 순서와 ID 조회 결과가 모두 기대한 값인지 확인하세요.</p>
+              <p class="question-basis"><a href="#e-lock">요청 조건과 UI 상태</a> · <a href="#e-replay">인벤토리 항목 재사용</a></p>
+            </details>
+            <label class="practice-mark"><input type="checkbox" value="q14" data-practiced> 말해 봄</label>
+          </article>
+      </section>
+      <section class="section" id="practice-sources">
+        <h2>답변 검증</h2>
+        <p>모의 답변에서 한 가지 가정을 고르고, 그 가정이 틀렸을 때 어떤 결과가 보일지 말해 보세요. 본인 경험으로 답할 때는 직접 관찰한 결과와 앞으로 해 볼 실험을 분리합니다.</p>
+        <details>
+          <summary>언리얼 엔진 예시별 확인 방법 보기</summary>
+          <dl>
+            <dt id="e-preload" tabindex="-1"><strong>훈련장 이펙트 프리로딩</strong></dt>
+            <dd>같은 빌드에서 미리 읽기를 켠 경우와 끈 경우로 나누고, 시작할 때의 입장 시간과 첫 스킬 사용 프레임을 각각 기록하세요.</dd>
+            <dt id="e-collect" tabindex="-1"><strong>에셋 요청과 첫 사용</strong></dt>
+            <dd>이펙트를 요청한 시점과 준비가 끝난 시점, 처음 화면에 표시된 시점을 비교하세요. 로딩이 끝나고도 지연된다면 첫 생성 비용을 확인합니다.</dd>
+            <dt id="e-niagara" tabindex="-1"><strong>Niagara 비동기 생성과 수명</strong></dt>
+            <dd>횃불을 켠 직후 액터를 제거해 보세요. 로딩이 늦게 끝나도 이미 사라진 횃불 위치에 이펙트가 생기지 않아야 합니다.</dd>
+            <dt id="e-hero" tabindex="-1"><strong>스킬 미리보기 타이머</strong></dt>
+            <dd>미리보기가 시작되기 전에 창을 닫고 새 스킬로 열어 보세요. 이전 요청의 결과가 현재 화면을 바꾸는지 확인합니다.</dd>
+            <dt id="e-lock" tabindex="-1"><strong>요청 조건과 UI 상태</strong></dt>
+            <dd>설정을 적용하거나 서버 응답을 기다리는 동안 버튼을 두 번 눌러 보세요. 요청 횟수와 실패 뒤 버튼이 다시 활성화되는지 확인합니다.</dd>
+            <dt id="e-replay" tabindex="-1"><strong>인벤토리 항목 재사용</strong></dt>
+            <dd>아이콘 로딩을 늦추고 목록을 빠르게 스크롤하세요. 요청한 아이템과 현재 셀의 아이템이 다를 때 이전 이미지가 표시되지 않아야 합니다.</dd>
+            <dt id="e-sdk" tabindex="-1"><strong>패키지 실행 환경</strong></dt>
+            <dd>패키지에서 실행한 모듈과 포함된 에셋, 실제 적용된 설정을 각각 확인하세요. 에디터와 처음으로 결과가 달라진 단계를 찾습니다.</dd>
+            <dt id="e-console" tabindex="-1"><strong>맵 전환 크래시 재현</strong></dt>
+            <dd>같은 기기와 빌드에서 맵 전환 시점만 바꾸고, 실패한 횟수와 전체 시도 횟수를 함께 기록하세요. 동일한 빌드의 심볼로 호출 스택을 확인합니다.</dd>
+          </dl>
+        </details>
+        <p><a href="../reference/project-o-rendering.html">프로젝트O 렌더링 빠른 복습</a> · <a href="../RESOURCES.md">공식 자료 목록</a></p>
+      </section>
+      <footer class="footer">답변을 끝내면 다음에 확인할 수치나 재현 조건을 한 가지 말해 보세요.</footer>
+    </main>
+  </div>
+</body>
+</html>

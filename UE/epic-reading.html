@@ -1,0 +1,171 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Epic 공식 문서 읽기 · UE 학습 노트</title>
+  <link rel="stylesheet" href="assets/study.css">
+  <script defer src="assets/study.js"></script>
+  <style>
+    .article { word-break: keep-all; overflow-wrap: anywhere; }
+    .crumbs, .reading-item small { color: var(--muted); font-size: .89rem; }
+    .reading-item { display: grid; grid-template-columns: 2.3rem minmax(0,1fr) auto; align-items: center; gap: 16px; padding: 21px 0; border-top: 1px solid var(--line); }
+    .reading-item .num { font-size: 1.1rem; color: var(--observer); font-weight: 700; align-self: start; }
+    .reading-item h3 { margin: 0; }
+    .reading-item small { display: block; margin-top: 4px; }
+    .reading-item p { margin: 8px 0 0; }
+    .reading-item .note { font-size: .92rem; border: 1px solid var(--line); background: var(--paper); padding: 9px 14px; border-radius: 9px; }
+    .article .reading-item a { text-decoration: underline; text-underline-offset: 4px; }
+    .article .section { padding-bottom: 8px; }
+    @media(max-width: 1010px) {
+      .reading-item { grid-template-columns: 1.75rem minmax(0,1fr); gap: 11px; }
+      .reading-item .note { grid-column: 2; justify-self: start; }
+    }
+    @media print { .reading-item { break-inside: avoid; } }
+  </style>
+</head>
+<body data-page="epic-reading">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="index.html"><span>UE</span> STUDY NOTES</a>
+    <div class="search-wrap">
+      <label class="sr-only" for="article-search">공식 문서 검색</label>
+      <input id="article-search" type="search" placeholder="문서 검색 · RVT, PSO, 디포머…" autocomplete="off" aria-controls="search-results" aria-expanded="false">
+      <div class="search-results" id="search-results" hidden></div>
+    </div>
+    <div class="top-actions"><button type="button" data-theme-toggle>화면 테마</button><button type="button" id="print-button">인쇄</button></div>
+  </div></header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="문서 목차">
+      <div class="sidebar-label">EPIC DOCUMENTATION</div>
+      <nav aria-label="주제별 원문">
+        <a href="#renderer">렌더러와 그리기</a>
+        <a href="#world">지형과 조명</a>
+        <a href="#pipeline-state">PSO와 캐시</a>
+        <a href="#animation">캐릭터와 애니메이션</a>
+      </nav>
+      <div class="side-note"><a href="index.html">UE 학습 노트</a><br><a href="../index.html">공부 노트 홈</a></div>
+    </aside>
+    <main class="article" id="main">
+      <nav class="crumbs" aria-label="현재 위치"><a href="../index.html">공부 노트 홈</a>　/　<a href="index.html">언리얼</a>　/　Epic 공식 문서</nav>
+      <header class="hero">
+        <h1>Epic 공식 문서 읽기</h1>
+        <p class="lead">제목을 누르면 Epic 원문이 새 탭에서 열립니다. ‘노트’ 링크로 관련 예시를 먼저 보고, 원문을 읽으며 질문에 답해 보세요.</p>
+        <div class="meta"><span class="badge">Unreal Engine</span><span>4개 주제 · 11개 문서</span><span>원문은 인터넷 연결 필요 · 일부 영문 제공</span></div>
+      </header>
+      <section class="section" id="renderer">
+        <h2>렌더러와 그리기</h2>
+        <article class="reading-item" id="graphics" data-search data-title="그래픽 프로그래밍 개요 · Graphics Programming Overview" data-keywords="렌더 스레드 렌더링 개요 그래픽스">
+          <span class="num" aria-hidden="true">01</span>
+          <div>
+            <h3><a href="https://dev.epicgames.com/documentation/unreal-engine/graphics-programming-overview-for-unreal-engine?lang=ko" target="_blank" rel="noopener noreferrer">그래픽 프로그래밍 개요 <span aria-hidden="true">↗</span></a></h3>
+            <small lang="en">Graphics Programming Overview</small>
+            <p>Base Pass가 남긴 결과를 뒤의 조명 패스가 어떻게 사용할까?</p>
+          </div>
+          <a class="note" href="rendering-programmer.html#deferred">노트 · 렌더링 패스 순서</a>
+        </article>
+        <article class="reading-item" id="rdg" data-search data-title="렌더 종속성 그래프 · Render Dependency Graph · RDG" data-keywords="렌더 의존성 FRDGBuilder 리소스 수명">
+          <span class="num" aria-hidden="true">02</span>
+          <div>
+            <h3><a href="https://dev.epicgames.com/documentation/unreal-engine/render-dependency-graph-in-unreal-engine?lang=ko" target="_blank" rel="noopener noreferrer">렌더 종속성 그래프 <span aria-hidden="true">↗</span></a></h3>
+            <small lang="en">Render Dependency Graph · RDG</small>
+            <p>장면 색을 읽는 후처리 패스가 있다면 임시 텍스처를 언제까지 유지해야 할까?</p>
+          </div>
+          <a class="note" href="rendering-programmer.html#rdg">노트 · 패스의 읽기와 쓰기</a>
+        </article>
+        <article class="reading-item" id="mesh-draw" data-search data-title="메시 그리기 파이프라인 · Mesh Drawing Pipeline" data-keywords="FMeshBatch FMeshPassProcessor FMeshDrawCommand 드로우콜">
+          <span class="num" aria-hidden="true">03</span>
+          <div>
+            <h3><a href="https://dev.epicgames.com/documentation/unreal-engine/mesh-drawing-pipeline-in-unreal-engine?lang=ko" target="_blank" rel="noopener noreferrer">메시 그리기 파이프라인 <span aria-hidden="true">↗</span></a></h3>
+            <small lang="en">Mesh Drawing Pipeline</small>
+            <p>같은 상자를 깊이 패스와 베이스 패스에서 그릴 때 무엇이 달라질까?</p>
+          </div>
+          <a class="note" href="rendering-programmer.html#mesh-drawing">노트 · 메시에서 그리기 명령까지</a>
+        </article>
+      </section>
+      <section class="section" id="world">
+        <h2>지형과 조명</h2>
+        <article class="reading-item" id="rvt" data-search data-title="런타임 버추얼 텍스처링 · Runtime Virtual Texturing · RVT" data-keywords="가상 텍스처 버츄얼 텍스쳐 지형 Landscape CubeMap">
+          <span class="num" aria-hidden="true">04</span>
+          <div>
+            <h3><a href="https://dev.epicgames.com/documentation/unreal-engine/runtime-virtual-texturing-in-unreal-engine?lang=ko" target="_blank" rel="noopener noreferrer">런타임 버추얼 텍스처링 <span aria-hidden="true">↗</span></a></h3>
+            <small lang="en">Runtime Virtual Texturing · RVT</small>
+            <p>땅의 색을 바위 아래쪽에 섞으려면 누가 쓰고 누가 읽어야 할까?</p>
+          </div>
+          <a class="note" href="open-world.html#rvt">노트 · 지면과 바위의 경계</a>
+        </article>
+        <article class="reading-item" id="terrain" data-search data-title="RVT와 메시 터레인 · Runtime Virtual Textures and Mesh Terrain" data-keywords="RVT Transformer Mesh Partition 메시 지형 메쉬 터레인">
+          <span class="num" aria-hidden="true">05</span>
+          <div>
+            <h3><a href="https://dev.epicgames.com/documentation/unreal-engine/runtime-virtual-textures-and-mesh-terrain-in-unreal-engine?lang=ko" target="_blank" rel="noopener noreferrer">RVT와 메시 터레인 <span aria-hidden="true">↗</span></a></h3>
+            <small lang="en">Runtime Virtual Textures and Mesh Terrain</small>
+            <p>광산 입구가 미리보기에서만 자연스러울 때 어느 파이프라인을 비교해야 할까?</p>
+          </div>
+          <a class="note" href="open-world.html#rvt-mesh-terrain">노트 · Preview와 Build 설정</a>
+        </article>
+        <article class="reading-item" id="vsm" data-search data-title="가상 섀도 맵 · Virtual Shadow Maps · VSM" data-keywords="가상 그림자 맵 섀도우 캐시 클립맵">
+          <span class="num" aria-hidden="true">06</span>
+          <div>
+            <h3><a href="https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine?lang=ko" target="_blank" rel="noopener noreferrer">가상 섀도 맵 <span aria-hidden="true">↗</span></a></h3>
+            <small lang="en">Virtual Shadow Maps · VSM</small>
+            <p>카메라가 건물에 다시 접근하면 그림자 페이지 중 어느 것을 재사용할 수 있을까?</p>
+          </div>
+          <a class="note" href="rendering-programmer.html#vsm-internals">노트 · 클립맵과 페이지 캐시</a>
+        </article>
+        <article class="reading-item" id="fog" data-search data-title="볼류메트릭 포그 · Volumetric Fog" data-keywords="볼륨메트릭 체적 조명 안개 산란">
+          <span class="num" aria-hidden="true">07</span>
+          <div>
+            <h3><a href="https://dev.epicgames.com/documentation/unreal-engine/volumetric-fog-in-unreal-engine?lang=ko" target="_blank" rel="noopener noreferrer">볼류메트릭 포그 <span aria-hidden="true">↗</span></a></h3>
+            <small lang="en">Volumetric Fog</small>
+            <p>안개 전체의 밀도는 그대로 두고 손전등의 빛줄기만 약하게 할 수 있을까?</p>
+          </div>
+          <a class="note" href="rendering-programmer.html#volumetric-fog">노트 · 체적 안개와 손전등</a>
+        </article>
+      </section>
+      <section class="section" id="pipeline-state">
+        <h2>PSO와 캐시</h2>
+        <article class="reading-item" id="precache" data-search data-title="PSO 프리캐싱 · Pipeline State Object · PSO Precaching" data-keywords="PSO 프리캐시 사전 컴파일 Missed Too Late">
+          <span class="num" aria-hidden="true">08</span>
+          <div>
+            <h3><a href="https://dev.epicgames.com/documentation/unreal-engine/pso-precaching-for-unreal-engine?lang=ko" target="_blank" rel="noopener noreferrer">PSO 프리캐싱 <span aria-hidden="true">↗</span></a></h3>
+            <small lang="en">Pipeline State Object · PSO Precaching</small>
+            <p>처음 보는 이펙트에서 프레임이 끊겼다면 Missed와 Too Late를 어떻게 구분할까?</p>
+          </div>
+          <a class="note" href="rendering-programmer.html#pso-precache-defaults">노트 · 자동 준비 조건과 진단</a>
+        </article>
+        <article class="reading-item" id="bundle" data-search data-title="번들 PSO 캐시 수동 생성 · Manually Creating Bundled PSO Caches" data-keywords="번들화된 PSO 캐시 패키징 logPSO spc">
+          <span class="num" aria-hidden="true">09</span>
+          <div>
+            <h3><a href="https://dev.epicgames.com/documentation/unreal-engine/manually-creating-bundled-pso-caches-in-unreal-engine?lang=ko" target="_blank" rel="noopener noreferrer">번들 PSO 캐시 수동 생성 <span aria-hidden="true">↗</span></a></h3>
+            <small lang="en">Manually Creating Bundled PSO Caches</small>
+            <p>실행 중 수집한 기록이 패키지에 포함되기까지 어떤 파일과 도구가 필요할까?</p>
+          </div>
+          <a class="note" href="rendering-programmer.html#pso-bundled-cache">노트 · 번들 제작과 사용 조건</a>
+        </article>
+      </section>
+      <section class="section" id="animation">
+        <h2>캐릭터와 애니메이션</h2>
+        <article class="reading-item" id="deformer" data-search data-title="커스텀 디포머 그래프 만들기 · How to Create a Custom Deformer Graph" data-keywords="메시 디포머 생성 방법 스키닝 커널">
+          <span class="num" aria-hidden="true">10</span>
+          <div>
+            <h3><a href="https://dev.epicgames.com/documentation/unreal-engine/how-to-create-a-custom-deformer-graph-in-unreal-engine?lang=ko" target="_blank" rel="noopener noreferrer">커스텀 디포머 그래프 만들기 <span aria-hidden="true">↗</span></a></h3>
+            <small lang="en">How to Create a Custom Deformer Graph</small>
+            <p>변형량을 바꾸는 변수를 어디에 연결해야 정점의 위치가 바뀔까?</p>
+          </div>
+          <a class="note" href="rendering-programmer.html#mesh-deformer">노트 · 모자와 머리카락 변형</a>
+        </article>
+        <article class="reading-item" id="anim-opt" data-search data-title="애니메이션 최적화 · Animation Optimization" data-keywords="애님 최적화 Animation Fast Path 병렬 처리 게임 스레드 URO">
+          <span class="num" aria-hidden="true">11</span>
+          <div>
+            <h3><a href="https://dev.epicgames.com/documentation/unreal-engine/animation-optimization-in-unreal-engine?lang=ko" target="_blank" rel="noopener noreferrer">애니메이션 최적화 <span aria-hidden="true">↗</span></a></h3>
+            <small lang="en">Animation Optimization</small>
+            <p>애니메이션 블루프린트에서 게임 스레드에 남는 일과 워커에 맡길 일을 어떻게 구별할까?</p>
+          </div>
+          <a class="note" href="optimization-character.html#characters">노트 · 병사 30명의 작업 분배</a>
+        </article>
+      </section>
+      <footer class="footer"><a href="index.html">UE 학습 노트</a>　·　<a href="../index.html">공부 노트 홈</a></footer>
+    </main>
+  </div>
+</body>
+</html>

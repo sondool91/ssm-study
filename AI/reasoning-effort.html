@@ -1,0 +1,172 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GPT-6.2 Astra와 Sol의 차이, Extra High·Max·Ultra의 역할, Unreal Engine 작업별 추천 모델과 추론 강도를 정리합니다.">
+  <title>Codex 모델과 추론 설정 · GPT-6.2 Astra와 Sol | AI 학습 노트</title>
+  <link rel="stylesheet" href="assets/study.css">
+  <link rel="stylesheet" href="assets/prompting.css">
+  <script defer src="assets/study.js"></script>
+</head>
+<body data-page="article">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="index.html"><span>AI</span> STUDY NOTES</a>
+    <div class="search-wrap">
+      <label class="sr-only" for="article-search">모델, 추론 설정, UE 사례 검색</label>
+      <input id="article-search" type="search" placeholder="검색 · Astra, Sol, Extra High, 코인 보상…" autocomplete="off" aria-controls="search-results" aria-expanded="false">
+      <div class="search-results" id="search-results" aria-label="본문 검색 결과" hidden></div>
+    </div>
+    <div class="top-actions"><button type="button" data-theme-toggle>어두운 화면</button><button type="button" id="print-button" aria-label="모델과 추론 설정 가이드 인쇄 또는 PDF로 저장">인쇄</button></div>
+  </div></header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="문서 목차">
+      <div class="sidebar-label">CODEX / MODELS</div>
+      <nav>
+        <a href="#models">Astra와 Sol 비교</a>
+        <a href="#ue-combinations">UE 작업별 추천 조합</a>
+        <a href="#compare">Extra High · Max · Ultra</a>
+        <a href="#extra-high">Extra High · 발사체</a>
+        <a href="#max">Max · 저장 누락</a>
+        <a href="#ultra">Ultra · 회귀 검증</a>
+        <a href="#choose">선택 기준</a>
+        <a href="#evidence">두 답변 비교하기</a>
+        <a href="#sources">공식 참고 자료</a>
+      </nav>
+    </aside>
+    <main class="article" id="main">
+      <div class="hero">
+        <div class="eyebrow">CODEX / GPT-6.2</div>
+        <h1>Astra, Sol과 추론 설정</h1>
+        <p class="lead">같은 로그를 주고 모델이나 추론 설정을 한 가지씩 바꿔 보세요. 어떤 답변이 원인을 좁히는 데 도움이 되는지 <a href="#evidence">짧은 예제</a>로 먼저 비교해 봅니다.</p>
+        <p class="resource-note">아래 제품명·설정·단가는 2026년 11월 26일의 조사 기록입니다. 지금 선택할 수 있는 설정과 비용은 사용 중인 앱과 <a href="#sources">공식 자료</a>에서 확인하세요.</p>
+        <div class="meta"><span>자료 확인 · 2026-11-26 / KST</span><span>Codex 모델 비교와 UE 개발 사례</span></div>
+      </div>
+
+      <section class="section" id="models" data-search data-title="GPT-6.2 Astra와 Sol 비교 · 모델, 컨텍스트, 사용량" data-keywords="GPT-6.2 gpt-6.2-astra gpt-6.2-sol Astra 아스트라 Sol 솔 컨텍스트 context 토큰 크레딧 비용 코딩 모델 비교">
+        <h2>GPT-6.2 Astra와 Sol의 차이</h2>
+        <p><strong>모델</strong>은 어떤 GPT에 작업을 맡길지를 정합니다. <strong>추론 강도</strong>는 선택한 모델이 조사, 계획, 검증에 들이는 계산량을 조절합니다. 예를 들어 Sol과 Astra에서 각각 High를 고르면 두 모델에 같은 이름의 강도를 지정하는 것이며, 작업 결과와 사용량은 달라질 수 있습니다. <a href="https://learn.chatgpt.com/docs/models">OpenAI · 모델과 추론 강도</a></p>
+        <div class="table-wrap" role="region" aria-label="GPT-6.2 Sol과 Astra 비교" tabindex="0"><table>
+          <thead><tr><th scope="col">비교 항목</th><th scope="col">GPT-6.2 Sol</th><th scope="col">GPT-6.2 Astra</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">적합한 작업</th><td>일상 코딩, 범위가 정해진 수정과 리뷰, 반복 실행</td><td>여러 시스템의 상태와 제약을 함께 판단해야 하는 설계, 복합 버그와 장시간 조사</td></tr>
+            <tr><th scope="row">Codex 기본 컨텍스트</th><td>500,000 토큰</td><td>272,000 토큰</td></tr>
+            <tr><th scope="row">표준 속도 크레딧<br>토큰 100만 개당</th><td>입력 50 / 캐시 입력 2.5 / 출력 250</td><td>입력 200 / 캐시 입력 10 / 출력 1,000</td></tr>
+          </tbody>
+        </table></div>
+        <p>컨텍스트는 모델이 한 번에 참고할 수 있는 입력과 대화의 분량을 뜻합니다. 표의 토큰 수는 조사 당시 기록한 기본 설정입니다. 크레딧 단가는 같은 종류의 토큰을 같은 수만큼 썼을 때 비교할 수 있습니다. 실제 작업 사용량에는 읽은 코드·로그, 생성한 토큰, 캐시, 추론 강도, 위임 횟수가 영향을 줍니다. 구독 포함 사용량과 API 요금은 각각 해당 가격표에서 확인하세요. <a href="https://learn.chatgpt.com/docs/models">Codex 모델 사양</a> · <a href="https://learn.chatgpt.com/docs/pricing#token-rates">Codex 크레딧</a> · <a href="https://developers.openai.com/api/docs/pricing">API 요금</a></p>
+        <p>OpenAI 발표에 따르면 공개 코딩 평가 FrontierCode 2.0에서 두 모델을 Max로 비교했을 때 점수 차이는 0.5점 이내였고, Sol의 평가 비용은 Astra의 약 5분의 1이었습니다. 이 값은 해당 평가 조건의 결과입니다. 본인 프로젝트에서는 같은 변경과 재현 조건으로 정확한 원인을 찾았는지와 재작업 시간이 얼마나 줄었는지를 비교하는 편이 유용합니다. <a href="https://openai.com/index/introducing-gpt-6-2-astra-sol/">GPT-6.2 공개 발표</a></p>
+      </section>
+
+      <section class="section" id="ue-combinations" data-search data-title="UE 작업별 추천 조합 · Sol Light부터 Astra Ultra까지" data-keywords="Unreal 언리얼 SampleGame 모델 조합 Sol Astra Light Low Medium High Extra High xhigh Max Ultra 로그 C++ Blueprint BP GAS 발사체 저장 회귀 테스트">
+        <h2>UE 작업별 추천 조합</h2>
+        <p>다음은 작업 범위와 조사 깊이를 바탕으로 제안하는 시작점입니다. 각 작업에서 표의 확인 기준을 충족하는지 보고 설정을 조절하세요. <a href="https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra#match-reasoning-effort-to-the-task">OpenAI · 작업에 맞는 추론 강도</a></p>
+        <div class="table-wrap" role="region" aria-label="UE 작업별 추천 모델과 추론 강도" tabindex="0"><table>
+          <thead><tr><th scope="col">UE 작업</th><th scope="col">시작 조합</th><th scope="col">답에서 확인할 것</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">UE 용어, 로그의 첫 오류, 함수 위치 찾기</th><td><strong>Sol + Light</strong></td><td>실제 엔진 버전과 맞는 설명, 관련 로그 한 줄 또는 파일 위치.</td></tr>
+            <tr><th scope="row">재현과 범위가 정해진 C++·블루프린트 수정</th><td><strong>Sol + Medium</strong></td><td>수정한 범위와 기대 동작. 문구, 데이터 값, 단일 UI 조건 수정이나 정해진 회귀 테스트에 적합.</td></tr>
+            <tr><th scope="row">한 액터에서 발생하는 버그나 코드 리뷰</th><td><strong>Sol + High</strong></td><td>마법 발사체가 생성되는데 벽 충돌이 감지되지 않는다면 충돌 프로필, 응답, 이벤트 연결을 따라가 최초 실패 지점 확인.</td></tr>
+            <tr><th scope="row">여러 시스템의 책임을 정하는 설계</th><td><strong>Astra + High</strong></td><td>GAS 공격에서 서버의 최종 판정, 클라이언트의 입력 예측, 연출 처리의 경계와 승인·거절에 따른 상태 변화.</td></tr>
+            <tr><th scope="row">같은 증상을 설명하는 가설이 여러 개</th><td><strong>Astra + Extra High</strong></td><td>한 발 기준으로 발사체 중복 표시와 서버 피해 중복을 구분하고 가설별 근거 제시. <a href="#extra-high">발사체 예시</a></td></tr>
+            <tr><th scope="row">좁혀진 한 경로에서 드물게 실패</th><td><strong>Astra + Max</strong></td><td>보상 직후 맵 이동과 저장 완료 후 이동을 대조해 코인 수량이 처음 어긋나는 단계 확인. <a href="#max">저장 누락 예시</a></td></tr>
+            <tr><th scope="row">변경 후 여러 기능의 회귀 검증 준비</th><td><strong>Astra + Ultra</strong></td><td>발사체·코인 보상·저장 복원을 독립적으로 조사하고, 한 PIE 세션에서는 정해진 순서로 확인. <a href="#ultra">회귀 검증 예시</a></td></tr>
+          </tbody>
+        </table></div>
+        <p>Light는 CLI와 설정의 <code>low</code>에 해당합니다. 이 PC의 Codex 모델 목록에서 Astra와 Sol 모두 Light·Medium·High·Extra High·Max·Ultra를 지원하는 것을 확인했습니다. 위 조합은 추천 시작점이며, 예를 들어 범위가 분명한 코드 리뷰에 더 깊은 검토가 필요하면 Sol에서 추론 강도를 높여 볼 수 있습니다. <a href="https://learn.chatgpt.com/docs/models#pick-a-reasoning-effort">추론 설정 안내</a></p>
+      </section>
+
+      <section class="section" id="compare" data-search data-title="Extra High, Max, Ultra 비교" data-keywords="xhigh max ultra extra high extrahigh 추론 강도 추론 설정 reasoning effort 병렬 위임 토큰 시간">
+        <h2>세 가지 설정 비교</h2>
+        <p>추론 강도는 선택한 모델이 계획·분석·검증에 얼마나 많은 계산을 쓰는지 조절합니다. Ultra는 지원되는 Codex 환경에서 최대 추론과 자동 위임을 함께 사용하는 설정입니다. <a href="https://learn.chatgpt.com/docs/models#know-when-to-use-max-or-ultra">OpenAI 모델 가이드</a></p>
+        <div class="table-wrap" role="region" aria-label="세 추론 설정 비교" tabindex="0"><table>
+          <thead><tr><th scope="col">설정</th><th scope="col">어떤 일에 적합한가</th><th scope="col">UE 사례</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Extra High <code>xhigh</code></th><td>여러 원인이 서로 영향을 주는 문제. 같은 증상에 대해 로그와 코드가 가리키는 가설을 비교합니다.</td><td>예측 발사체가 화면에 중복되는 원인과 실제 피해가 두 번 들어가는 원인을 추적합니다.</td></tr>
+            <tr><th scope="row">Max <code>max</code></th><td>한 가지 어려운 경로에서 단계별 상태를 더 깊게 검증해야 할 때. 시간과 사용량보다 검토 깊이가 중요할 때 선택합니다.</td><td>표적 파괴 직후 맵을 이동할 때만 코인이 사라지는 문제에서 보상 반영부터 저장 완료, 재진입까지 따라갑니다.</td></tr>
+            <tr><th scope="row">Ultra <code>ultra</code></th><td>독립적으로 진행할 조사 묶음이 있는 큰 작업. Codex가 도움이 된다고 판단하면 서브에이전트에 나눠 맡기고 결과를 취합합니다.</td><td>발사체·코인 보상·저장 복원의 코드와 테스트를 동시에 검토한 뒤 PIE 검증 순서를 잡습니다.</td></tr>
+          </tbody>
+        </table></div>
+        <p>Extra High나 Max에서도 서브에이전트 사용을 요청할 수 있습니다. Ultra는 위임이 유용할 때 자체적으로 판단합니다. 여러 조사가 실제로 겹쳐 진행되면 완료 시간이 줄 수 있지만, 각 에이전트의 조사에도 토큰이 들기 때문에 사용량은 늘 수 있습니다. 같은 작업에서의 시간이나 비용에 적용할 고정 배율은 공개 가이드에 제시되어 있지 않습니다. <a href="https://learn.chatgpt.com/docs/agent-configuration/subagents#triggering-subagent-workflows">서브에이전트와 사용량</a></p>
+      </section>
+
+      <section class="section" id="extra-high" data-search data-title="Extra High · GAS 예측 발사체 중복" data-keywords="extra high extrahigh xhigh GAS local predicted 발사체 복제 prediction 서버 승인 거절 피해 중복">
+        <h2>Extra High · 발사체 중복의 원인 좁히기</h2>
+        <p>GAS의 <code>Local Predicted</code> 공격에서 지연이 있을 때 발사체가 두 개 보인다고 가정합니다. 클라이언트가 미리 표시한 발사체가 서버 발사체와 같이 남았을 수도 있고, 같은 입력에서 서버 피해 처리까지 두 번 실행됐을 수도 있습니다.</p>
+        <p>한 번의 입력을 기준으로 <strong>클라이언트 예측 → 서버 승인·거절 → 서버 발사체 복제 → 예측 발사체 정리</strong>를 이어 봅니다. 화면에 표시된 발사체 개수와 서버 피해 적용 횟수를 각각 기록하면 두 가설을 가를 수 있습니다.</p>
+        <details>
+          <summary>복사용 요청 예시</summary>
+          <pre class="prompt-block">한 번의 발사 입력을 기준으로 클라이언트 예측과 서버 확정 경로를 시간순으로 추적해 줘. 서버 승인과 거절에서 예측 발사체가 언제 정리되는지 확인해 줘. 화면에 두 개 보이는 조건과 실제 피해가 두 번 적용되는 조건을 코드와 로그 근거로 각각 판단해 줘.</pre>
+        </details>
+      </section>
+
+      <section class="section" id="max" data-search data-title="Max · 맵 전환 직후 코인 저장 누락 추적" data-keywords="max 최대 추론 저장 누락 표적 코인 보상 레벨 맵 전환 재진입 저장 완료 test slot">
+        <h2>Max · 한 건의 저장 누락을 끝까지 검증하기</h2>
+        <p>표적을 파괴한 뒤 화면에는 코인 수량이 올랐지만, <strong>직후에 맵을 이동했을 때만</strong> 재진입 후 보유량이 줄어드는 상황을 가정합니다. 조사가 보상과 저장 사이로 이미 좁혀졌다면, Max를 사용해 한 지급 건이 어디에서 사라지는지 단계별로 확인할 수 있습니다.</p>
+        <p>전용 저장 슬롯과 동일한 시작 수량으로 <strong>즉시 이동</strong>하는 경우와 <strong>저장 완료를 확인한 뒤 이동</strong>하는 경우를 비교합니다. 프로젝트에서 저장 완료를 어떻게 알 수 있는지 먼저 확인하고, 보상 반영·저장 데이터 생성·재로드 시점마다 기대 수량과 실제 수량을 기록합니다.</p>
+        <details>
+          <summary>복사용 요청 예시</summary>
+          <pre class="prompt-block">같은 표적 보상 한 건이 보유량에 반영되고, 저장 데이터로 만들어져 기록된 뒤, 맵 재진입에서 복원되는 경로를 따라가 줘. 동일한 시작값에서 즉시 이동과 저장 완료 후 이동을 비교하고, 기대값과 실측값이 처음 어긋나는 단계와 근거를 보여 줘.</pre>
+        </details>
+      </section>
+
+      <section class="section" id="ultra" data-search data-title="Ultra · SampleGame 표적 보상 회귀 검증" data-keywords="ultra 서브에이전트 평행 병렬 자동 위임 SampleGame 회귀 PIE 발사체 코인 보상 저장 복원 표적">
+        <h2>Ultra · 발사체, 보상, 저장을 함께 점검하기</h2>
+        <p>가상의 UE 프로젝트 <code>SampleGame</code>에서 표적 파괴 보상을 바꾼 뒤 세 영역을 모두 확인하고 싶다면, 각 담당자가 코드와 기존 검사를 독립적으로 읽고 결과를 합칠 수 있습니다.</p>
+        <ul class="plain-list">
+          <li><strong>발사체</strong>의 생성·충돌·수명 종료에서 확인할 조건과 기존 테스트를 찾습니다.</li>
+          <li><strong>코인 보상</strong>은 표적이 남았을 때, 파괴됐을 때, 같은 보상 요청이 재전송됐을 때로 나누어 예상 수량과 확인 위치를 정리합니다.</li>
+          <li><strong>저장 복원</strong>에 필요한 전용 슬롯과 저장 후 다시 들어왔을 때 비교할 값을 확인합니다.</li>
+        </ul>
+        <p>한 에디터와 PIE(에디터에서 플레이) 세션을 공유한다면 코드·로그 조사는 병렬로 진행하고, 실제 재현은 전용 테스트 슬롯에서 순서대로 진행합니다. 마지막에는 항목마다 기대값, 관측값, 실행 여부를 남겨 다음 변경 때 같은 기준으로 비교합니다.</p>
+        <details>
+          <summary>복사용 요청 예시</summary>
+          <pre class="prompt-block">SampleGame의 발사체, 코인 보상, 저장 복원 세 영역의 코드와 기존 테스트를 각각 조사해 줘. 메인 에이전트가 결과를 합쳐 한 PIE 세션에서 확인할 순서를 정하고, 항목별 기대값·관측 위치·누락된 테스트를 정리해 줘.</pre>
+        </details>
+      </section>
+
+      <section class="section" id="choose" data-search data-title="모델을 바꿀 때와 추론 강도를 올릴 때" data-keywords="모델 선택 전환 Astra Sol Medium High Extra High Max Ultra Codex 모델 지정 Ultrafast 속도 비용 사용량">
+        <h2>모델을 바꿀 때와 추론 강도를 올릴 때</h2>
+        <ol class="plain-list">
+          <li><strong>범위가 분명하면 Sol로 시작합니다.</strong> 엔진 버전, 변경 범위, 재현 순서, 기대 동작과 실제 로그를 주면 모델이 필요한 근거부터 확인할 수 있습니다.</li>
+          <li><strong>접근은 맞는데 검토가 얕으면 강도를 올립니다.</strong> 예를 들어 Sol이 충돌 경로는 찾았지만 프리셋과 이벤트 바인딩의 조건을 충분히 살피지 않았다면 Medium에서 High로 올려 그 부분을 다시 확인합니다.</li>
+          <li><strong>시스템의 관계를 함께 판단해야 하면 Astra를 고려합니다.</strong> 예측, 서버 판정, 저장 등 여러 책임이 맞물리거나 상충하는 제약을 함께 다뤄야 할 때 Astra + High부터 시작합니다. 경쟁 가설이 남으면 Extra High를, 좁혀진 경로를 끝까지 검증해야 하면 Max를 고려합니다.</li>
+          <li><strong>독립적인 조사가 여러 개면 Ultra를 고려합니다.</strong> 서브에이전트가 각자 근거를 모으고 마지막에 결과를 합칠 수 있는지 확인합니다.</li>
+        </ol>
+        <p>앱의 입력창 아래 모델 선택기에서 지원되는 추론 설정을 고릅니다. CLI에서는 <code>/model</code>의 추가 추론 옵션을 확인합니다. <strong>Ultrafast</strong>는 같은 모델의 토큰 생성 속도를 조절하는 항목입니다. <a href="https://learn.chatgpt.com/docs/models#know-when-to-use-max-or-ultra">모델 선택기 안내</a> · <a href="https://learn.chatgpt.com/docs/agent-configuration/speed">속도 설정 안내</a></p>
+      </section>
+
+      <section class="section" id="evidence" data-search data-title="두 답변 비교 · 저장 로그에서 확인한 것" data-keywords="설정 평가 실습 가설 근거 비교 코인 저장 누락">
+        <h2>어느 답변이 다음 조사에 도움이 될까요?</h2>
+        <p>같은 테스트 슬롯에서 재접속 후 코인이 사라진 이유를 묻습니다. 아래는 직접 만든 예시입니다. 답변 A와 B는 특정 모델의 실행 결과를 뜻하지 않습니다.</p>
+        <pre class="prompt-block">14:03:01  지급 직후 보유량 13개
+14:03:02  슬롯 저장 요청
+14:03:03  맵 전환
+14:03:08  재진입 후 보유량 10개</pre>
+        <div class="terms-grid">
+          <div class="term"><h3>답변 A</h3><p>“맵이 바뀌면서 저장이 취소됐습니다. 저장할 시간을 더 주세요.”</p></div>
+          <div class="term"><h3>답변 B</h3><p>“로그에는 저장 요청이 있습니다. 저장할 값과 완료 결과를 기록하고, 같은 슬롯을 다시 읽은 직후의 값과 비교하겠습니다.”</p></div>
+        </div>
+        <details><summary>두 답변의 근거 비교하기</summary>
+          <p>B가 더 유용합니다. 요청 로그만으로 성공과 취소를 구별할 수 없습니다. 저장할 데이터가 이미 10개였다면 그 앞을 보고, 13개를 저장한 뒤에도 10개가 읽힌다면 저장 완료 여부와 읽은 슬롯·버전을 확인합니다.</p>
+          <p>모델을 비교할 때는 같은 자료와 요청을 새 대화에서 여러 번 사용하세요. <strong>확인한 사실, 빠진 증거, 다음 검사</strong>가 모두 들어 있는지 먼저 채점한 뒤 시간과 사용량을 함께 기록합니다.</p>
+        </details>
+        <p><a href="skill-design-spec.html#reward-check">재접속 전에 이미 수량이 달라진 경우와 비교하기</a></p>
+      </section>
+
+      <section class="section" id="sources">
+        <h2>공식 참고 자료</h2>
+        <ul class="plain-list">
+          <li>두 모델의 권장 용도와 평가 사례. <a href="https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol">OpenAI · GPT-6.2 모델 안내</a> · <a href="https://openai.com/index/introducing-gpt-6-2-astra-sol/">공개 발표</a></li>
+          <li>여러 가설을 검토할 때와 일을 병렬로 나눌 때의 예시. <a href="https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra">OpenAI · GPT-6.2 Codex 가이드</a></li>
+          <li>Max와 Ultra의 역할과 지원 조건. <a href="https://learn.chatgpt.com/docs/models#know-when-to-use-max-or-ultra">OpenAI · Max와 Ultra 사용 기준</a></li>
+          <li>자동 위임, 명시적 위임, 토큰 사용량. <a href="https://learn.chatgpt.com/docs/agent-configuration/subagents">OpenAI · 서브에이전트 가이드</a></li>
+        </ul>
+        <p class="quick-links"><a href="prompting-guide.html">프롬프트 작성법</a><a href="index.html">전체 학습 노트</a></p>
+      </section>
+      <footer class="footer">AI 학습 노트 · 본문은 로컬에서 열람 가능 · 참고 자료 링크는 인터넷 연결 필요</footer>
+    </main>
+  </div>
+</body>
+</html>

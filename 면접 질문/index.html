@@ -1,0 +1,49 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="게임 프로그래머 면접을 위한 질문 검색과 말하기 연습">
+  <title>면접 질문</title>
+  <link rel="stylesheet" href="assets/study.css">
+  <link rel="stylesheet" href="assets/interview.css">
+  <script defer src="assets/catalog.js"></script>
+  <script defer src="assets/study.js"></script>
+  <style>
+    .library-home { display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; font-size: .875rem; font-weight: 650; white-space: nowrap; }
+    .library-home:hover { background: var(--soft); }
+  </style>
+</head>
+<body data-page="catalog">
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">면접 질문</a>
+      <div class="search-wrap">
+        <label class="sr-only" for="catalog-search">면접 문서 검색</label>
+        <input id="catalog-search" type="search" placeholder="회사, 직무, 기술로 검색" autocomplete="off">
+      </div>
+      <div class="top-actions"><a class="library-home" href="../index.html" aria-label="공부 노트 홈" title="공부 노트 홈">홈</a><a class="library-home" href="glossary.html">용어집</a><button type="button" data-theme-toggle>어두운 화면</button></div>
+    </div>
+  </header>
+  <main class="catalog-main" id="main">
+    <div class="hero">
+      <h1>면접 질문</h1>
+      <p class="lead">먼저 본인이 맡았던 일을 60초 동안 설명해 보세요. 렌더링 문제에서는 처음 확인할 수치와 그 수치에 따라 달라지는 다음 행동까지 말해 봅니다.</p>
+    </div>
+    <p class="catalog-count" id="catalog-count" role="status"></p>
+    <div class="catalog-grid" id="catalog-grid"></div>
+    <p id="catalog-empty" hidden>일치하는 문서가 없습니다. 회사나 기술 이름을 바꿔 보세요.</p>
+    <noscript><p><a href="lessons/0001-lionheart.html">라이온하트 · 프로젝트O 모의 면접 열기</a></p></noscript>
+    <section class="note-block" aria-labelledby="reference-heading">
+      <h2 id="reference-heading">면접 전에 세 질문만 고른다면</h2>
+      <ol class="reference-track">
+        <li><a href="lessons/0001-lionheart.html#q01">대표 경험</a>에서 내가 결정한 부분과 검증한 결과를 구분합니다.</li>
+        <li><a href="reference/project-o-rendering.html#shadow">그림자 비용 그래프</a>를 보고 조사할 GPU 패스를 고릅니다.</li>
+        <li><a href="reference/project-o-rendering.html#materials">재질 검수</a>에서 발견한 문제를 아티스트에게 전달할 한 문장으로 바꿉니다.</li>
+      </ol>
+    </section>
+    <footer class="footer"><a href="MISSION.md">학습 목표</a> · <a href="RESOURCES.md">참고 자료</a></footer>
+  </main>
+</body>
+</html>
