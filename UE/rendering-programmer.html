@@ -1281,10 +1281,22 @@ r.Shadow.Virtual.MaxPhysicalPages=3072</code></pre>
           </div>
           <p class="section-intro">거리 값은 실습용입니다. WPO가 실제로 움직이는 전경 메쉬의 캐시 무효화를 억지로 막는 것과, 먼 거리에서 WPO 자체를 줄이는 것은 효과와 화면 결과가 다릅니다. <span>StaticMeshComponent.h · 162행</span></p>
         </section>
-        <section class="section" id="shadow-review" data-search data-title="4단계 면접 · VSM 캐시 무효화와 측정" data-keywords="면접 cache invalidation bias quality range before after">
+        <section class="section" id="shadow-review" data-search data-title="4단계 면접 · MegaLights, 가상 메모리 비유와 VSM 캐시" data-keywords="면접 메가라이트 MegaLights 루멘 Lumen 나나이트 Nanite 직접광 간접광 하드웨어 레이 트레이싱 HWRT Virtual Memory Virtual Shadow Map Virtual Texture SVT RVT VSM 가상 주소 공간 페이지 테이블 cache invalidation bias quality range before after">
           <h2>설명해 보기</h2>
           <details><summary>카메라를 고정했는데 왜 그림자 페이지를 다시 그릴까?</summary><p>광원이나 캐스터가 움직이거나, 스켈레탈 애니메이션이나 WPO로 지오메트리가 변형되면 캐시가 무효화될 수 있습니다. 정지 조건은 카메라 변수를 줄이는 데 도움이 됩니다.</p></details>
           <details><summary>Depths는 줄었는데 화면이 튄다면 어떤 기준으로 판단할까?</summary><p>같은 거리와 카메라 경로에서 품질 변화를 기록합니다. 허용 기준을 넘으면 거리나 대상 에셋을 조정해 같은 조건으로 다시 측정합니다.</p></details>
+          <details id="megalights-interview" open>
+            <summary>MegaLights는 어떻게 동작하고 루멘과 같이 쓰면 왜 좋나요?</summary>
+            <p>MegaLights는 <b>광원이 많은 장면의 직접광과 그림자</b>를 계산합니다. 픽셀마다 정해진 샘플 수 안에서 영향이 클 광원 쪽에 더 많은 샘플을 배분하고, 광선을 보내 빛이 물체에 가려지는지 확인합니다.</p>
+            <p>예를 들어 빨간 벽에 직접 닿는 빛과 그림자는 <b>MegaLights</b>, 벽에서 튕겨 바닥에 번지는 간접광과 표면 반사는 <b>루멘</b>, 벽과 바닥의 메시 디테일은 <b>나나이트</b>가 맡습니다. 루멘도 하드웨어 레이 트레이싱을 쓰면 MegaLights와 추적용 장면 데이터를 공유해 장면을 준비하는 비용을 일부 줄일 수 있습니다.</p>
+            <p class="section-intro"><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/megalights-in-unreal-engine">Epic · MegaLights와 루멘</a> · <a href="#lumen-nanite">루멘과 나나이트의 역할</a></p>
+          </details>
+          <details id="virtual-interview" open>
+            <summary>Virtual Shadow Map이나 Virtual Texture의 Virtual은 가상 메모리와 비슷한가요?</summary>
+            <p>가상 메모리처럼 <b>큰 가상 주소 공간을 잡고, 필요한 조각만 실제 GPU 메모리에 연결</b>한다는 점이 비슷합니다. 예를 들어 가상 타일 37번이 GPU 메모리의 4번 칸에 있다면, <b>페이지 테이블</b>에서 그 위치를 찾아 읽습니다.</p>
+            <p><b>SVT</b>는 미리 만든 텍스처 타일을 디스크에서 읽습니다. <b>RVT</b>는 지형색 같은 값을, <b>VSM</b>은 광원에서 본 깊이를 GPU에서 필요한 조각에 그려 채웁니다.</p>
+            <p class="section-intro"><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/virtual-texture-memory-pools-in-unreal-engine">Epic · 가상 텍스처 메모리 풀</a> · <a href="open-world.html#rvt">RVT 지형 예시</a> · <a href="#vsm-internals">VSM 페이지 예시</a></p>
+          </details>
           <p class="finished"><b>남길 결과</b> A/B 실측값, 캐시 진단 화면, 같은 시점의 품질 비교. <a href="#stage-water">예시 · 수중 렌더링</a></p>
         </section>
       </div>
