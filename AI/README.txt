@@ -66,7 +66,7 @@
 - 모든 텍스트 파일은 UTF-8 with BOM을 사용합니다.
 
 개인 스킬 사용
-- 개인 설치 경로는 %USERPROFILE%\.agents\skills\ssm-prompt\SKILL.md입니다. SSM 저장소의 복원용 사본은 Setting/MD/Skills/User/ssm-prompt에 있습니다.
+- 개인 설치 경로는 %USERPROFILE%\.agents\skills\ssm-prompt\SKILL.md입니다. SSM 저장소의 복원용 사본은 Setting/MD/Skills/SSM/ssm-prompt에 있습니다.
 - 실제 사용할 규칙을 튜닝하려면 위 설치본을 편집합니다. 이 폴더의 ssm-prompt는 별도 보관본으로 자동 동기화되지 않습니다.
 - Codex 로더가 BOM이 있는 SKILL.md를 거부하므로 개인 설치본은 UTF-8 without BOM을 사용합니다. 이 공부 폴더의 텍스트 파일은 UTF-8 with BOM을 유지합니다.
 - $ssm-prompt 다음에 다듬을 초안을 적어 호출합니다. 새 스킬이 목록에 보이지 않으면 Codex를 다시 시작합니다.
